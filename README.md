@@ -89,4 +89,3 @@ verifies their approved hashes; no game installation is needed to build a releas
   Enhanced, including the decal system.
 - The Tactical Night Vision, F4SE and CommonLibF4 teams.
 - NativeOverlays and Toadstorm for the native glass/rain framework resources.
-- Quest integration, approved overlay artwork and handmade music by fallchildren.
