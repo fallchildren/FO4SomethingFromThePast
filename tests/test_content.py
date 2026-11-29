@@ -1,0 +1,138 @@
+"""Regression checks for the finished plugin, music and compatibility meshes."""
+import hashlib
+import json
+import re
+import struct
+import sys
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from fo4tools import ba2, esptree, nif
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from verify_archive import verify as verify_archive, RESOURCES
+
+IGNORED = {0x020008B1: {'MOD2', 'KWDA', 'KSIZ', 'APPR'}, 0x02000800: {'MOD2', 'MOD3'}}
+
+
+def fingerprint(r):
+    value = [r.sig, r.fid, r.flags, r.form_version, r.vc, r.unknown,
+             [(s.sig, s.payload.hex()) for s in r.subs if s.sig not in IGNORED.get(r.fid, set())]]
+    return hashlib.sha256(json.dumps(value, separators=(',', ':')).encode()).hexdigest()
+
+
+class ContentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tree = esptree.load(ROOT / 'Data/fallchildrens_ncr_armor_redux.esp')
+        cls.records = {r.fid: r for r in cls.tree.walk()}
+        cls.baseline = json.loads((ROOT / 'tests/fixtures/base-plugin-records.json').read_text())
+
+    def test_existing_plugin_records_and_master_list_preserved(self):
+        self.assertEqual(self.tree.masters(), self.baseline['masters'])
+        self.assertEqual([(s.sig, s.payload.hex()) for s in self.tree.header.subs if s.sig != 'HEDR'],
+                         [tuple(x) for x in self.baseline['protectedHeader']])
+        for fid, expected in self.baseline['records'].items():
+            self.assertEqual(fingerprint(self.records[int(fid, 16)]), expected, fid)
+        added = set(self.records) - {int(fid, 16) for fid in self.baseline['records']}
+        self.assertEqual(added, set(range(0x02000844, 0x0200086D)) | {0x02000C80, 0x02000C81, 0x02000C82})
+        self.assertTrue(self.tree.header.flags & 0x200)
+        self.assertTrue(all((fid & 0xFFFFFF) <= 0xFFF for fid in self.records if fid >> 24 == 2))
+
+    def test_decal_attachment_and_all_thirteen_options(self):
+        helmet = {s.sig: s.payload for s in self.records[0x020008B1].subs}
+        self.assertIn(struct.pack('<I', 0x02000845), helmet['KWDA'])
+        self.assertIn(struct.pack('<I', 0x02000844), helmet['APPR'])
+        self.assertEqual(struct.unpack('<I', helmet['KSIZ'])[0], len(helmet['KWDA']) // 4)
+        for i in range(13):
+            mod = {s.sig: s.payload for s in self.records[0x02000853 + i].subs}
+            recipe = {s.sig: s.payload for s in self.records[0x02000860 + i].subs}
+            self.assertEqual(struct.unpack_from('<I', mod['DATA'], 16)[0], 0x02000844)
+            self.assertEqual(struct.unpack_from('<I', mod['DATA'], 40)[0], 0x02000846 + i)
+            self.assertEqual(struct.unpack('<I', mod['MNAM'])[0], 0x02000845)
+            self.assertEqual(struct.unpack('<I', recipe['CNAM'])[0], 0x02000853 + i)
+
+    def test_compatibility_mesh_structure_and_hidden_default(self):
+        for suffix in ('', 'F', 'GO'):
+            mesh = nif.Nif(ROOT / f'Data/Meshes/fcNCR/ReduxHelmetDecals{suffix}.nif')
+            try:
+                self.assertEqual(len(mesh.blocks), 13 if suffix == 'GO' else 28)
+                self.assertTrue(mesh.strs[-1].lower().endswith('decalhelmetoff.bgsm'))
+                first = 10 if suffix == 'GO' else 23
+                av, *_ = mesh.parse_av(0)
+                root = mesh.block_data(0)
+                children = struct.unpack_from('<I', root, av)[0]
+                self.assertIn(first, struct.unpack_from(f'<{children}I', root, av + 4))
+                if suffix != 'GO':
+                    self.assertEqual(struct.unpack('<5I', mesh.block_data(24)), (0, 25, 1, 12, 0))
+                    self.assertEqual(mesh.block_data(25)[20:], mesh.block_data(20)[20:])
+            finally:
+                mesh.f.close()
+
+    def test_music_scene_uses_native_holotape_output(self):
+        note = {s.sig: s.payload for s in self.records[0x02000C80].subs}
+        sound = {s.sig: s.payload for s in self.records[0x02000C82].subs}
+        self.assertEqual(note['FULL'], b"A Courier's Recording\0")
+        self.assertEqual(note['DNAM'], b'\1')
+        self.assertEqual(note['SNAM'], struct.pack('<I', 0x02000C81))
+        scene = self.records[0x02000C81]
+        fields = {s.sig: s.payload for s in scene.subs}
+        self.assertEqual(fields['PNAM'], struct.pack('<I', 0x544F3))
+        self.assertEqual(fields['HTID'], struct.pack('<I', 0x02000C82))
+        self.assertEqual(fields['DATA'], bytes(4))
+        self.assertEqual(fields['DMAX'], struct.pack('<I', 0x73265))
+        self.assertEqual(sound['ONAM'], struct.pack('<I', 0x73265))
+        self.assertEqual(sound['ANAM'], b'Data\\Sound\\FX\\fcNCR\\courier-recording.wav\0')
+        group = self.tree.top_group('QUST')
+        children = [g for g in group.items if hasattr(g, 'group_type') and g.group_type == 10
+                    and g.label == struct.pack('<I', 0x544F3)]
+        self.assertEqual(len(children), 1)
+        self.assertIn(scene, children[0].items)
+
+    def test_music_is_full_length_mono_pcm_and_content_hashes_match(self):
+        with wave.open(str(ROOT / 'Data/Sound/FX/fcNCR/courier-recording.wav')) as music:
+            self.assertEqual((music.getnchannels(), music.getsampwidth(), music.getframerate()), (1, 2, 44100))
+            self.assertAlmostEqual(music.getnframes() / music.getframerate(), 162.136667, places=4)
+        manifest = json.loads((ROOT / 'config/content-assets.json').read_text())
+        self.assertEqual(set(manifest['files']), set(RESOURCES))
+        for name, expected in manifest['files'].items():
+            raw = (ROOT / 'Data' / name).read_bytes()
+            self.assertEqual(len(raw), expected['bytes'])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected['sha256'])
+
+    def test_recording_placement_is_optional_and_persistent(self):
+        source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
+        start = source.index('  (defn place_natick_recording ')
+        end = source.index('  (defn stock_natick ', start)
+        placement = source[start:end]
+        self.assertIn('(unless natick_recording_placed', placement)
+        self.assertIn('(.Is3DLoaded table)', placement)
+        self.assertIn('(set! natick_recording_placed true)', placement)
+        self.assertNotRegex(placement, r'\((SetStage|RewardPlayerXP|PlaySound|RemoveItem)\b')
+        self.assertIn('(place_natick_recording table)', source[end:])
+
+    def test_exact_ba2_positive_and_changed_payload_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / 'script.pex'
+            script.write_bytes(b'compiled PEX fixture')
+            archive = Path(tmp) / 'main.ba2'
+            files = [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes())]
+            files += [(name, (ROOT / 'Data' / name).read_bytes()) for name in RESOURCES]
+            ba2.write_ba2(archive, files)
+            verify_archive(archive, script)
+            ba2.write_ba2(archive, files[:-1] + [(files[-1][0], b'changed music')])
+            with self.assertRaises(ValueError): verify_archive(archive, script)
+
+    def test_documentation_links_and_release_facing_readme(self):
+        for path in [ROOT / 'README.md', *sorted((ROOT / 'docs').glob('*.md'))]:
+            for target in re.findall(r'\]\(([^)]+)\)', path.read_text()):
+                if '://' not in target:
+                    self.assertTrue((path.parent / target.split('#')[0]).exists(), (path, target))
+        self.assertNotIn('Personal merge', (ROOT / 'README.md').read_text())
+        self.assertFalse((ROOT / 'TODO.md').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

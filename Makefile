@@ -1,7 +1,8 @@
 # Something from the Past
 #
 # Data/ contains the canonical, prebuilt plugin. Compile the complete PSL
-# directly, archive its PEX in a plugin-named GNRL BA2, then package both.
+# directly, archive its PEX/helmet meshes/music in a GNRL BA2, and package
+# the approved NativeOverlays JSON/DDS/config LOOSE alongside the ESP and BA2.
 # No ESP editing tools or game installation are required to build a release.
 #
 #   make            compile the PSL and build the release 7z
@@ -21,6 +22,9 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v/
 F4SE_SCRIPTS ?= third_party/f4se/scripts
 HEADERS      ?= $(BUILD)/headers
 FLAGS        ?= $(HEADERS)/Institute_Papyrus_Flags.flg
+NATIVE_API   := third_party/native-overlays/scripts/Source/NativeOverlays.psc
+LOOSE_FILES  := $(shell find Data/NativeOverlays -type f) Data/F4SE/Plugins/NativeOverlays/nightvision_sources.txt
+PACKED_FILES := Data/Meshes/fcNCR/ReduxHelmetDecals.nif Data/Meshes/fcNCR/ReduxHelmetDecalsF.nif Data/Meshes/fcNCR/ReduxHelmetDecalsGO.nif Data/Sound/FX/fcNCR/courier-recording.wav
 SRC          := scripts/fcNCR_HandMeDown.psl
 ESP          := Data/fallchildrens_ncr_armor_redux.esp
 
@@ -34,14 +38,13 @@ FO4TOOLS_ROOT ?= third_party/fo4tools
 PYTHON := PYTHONPATH="$(abspath $(FO4TOOLS_ROOT)):$$PYTHONPATH" python3
 DIST    := dist/$(NAME)-$(VERSION).7z
 
-LOCAL_JEZEBEL := ../jezebel/bin/jezebel
 JEZEBEL_VERSION ?= 0.1.0
-JEZEBEL ?= $(if $(wildcard $(LOCAL_JEZEBEL)),$(LOCAL_JEZEBEL),$(TOOLS)/jezebel/jezebel)
+JEZEBEL ?= $(TOOLS)/jezebel/jezebel
 
 JEZEBEL_ASSET := jezebel-$(JEZEBEL_VERSION)-linux-amd64.tar.gz
 JEZEBEL_URL   := https://github.com/fallchildren/jezebel/releases/download/$(JEZEBEL_VERSION)/$(JEZEBEL_ASSET)
 
-.PHONY: all headers pex package version clean
+.PHONY: all headers pex package version clean test check-overlays
 
 all: package
 
@@ -54,22 +57,41 @@ $(STAMP)/submodules: .gitmodules | $(STAMP)
 $(STAMP):
 	mkdir -p $@
 
-$(FLAGS): $(STAMP)/submodules tools/merge_headers.py
+$(NATIVE_API): $(STAMP)/submodules
+	@test -f "$@"
+
+$(FLAGS): $(STAMP)/submodules tools/merge_headers.py $(NATIVE_API)
 	python3 tools/merge_headers.py $(F4SE_SCRIPTS) $(HEADERS)
+	cp "$(NATIVE_API)" "$(HEADERS)/NativeOverlays.psc"
+
+.PHONY: FORCE
+FORCE:
 
 pex: $(SCRIPTS)/fcNCR_HandMeDown.pex
 
-$(SCRIPTS)/fcNCR_HandMeDown.pex: $(SRC) $(JEZEBEL) $(FLAGS)
+# Always regenerate both outputs so an old PEX cannot shadow an updated source.
+# Packaging byte-compares the archived PEX with this compiler output.
+$(SCRIPTS)/fcNCR_HandMeDown.pex: $(SRC) $(JEZEBEL) $(FLAGS) FORCE
+	rm -f $@ $(SCRIPTS)/fcNCR_HandMeDown.psc
 	mkdir -p $(SCRIPTS)
 	$(JEZEBEL) -q -I $(HEADERS) -f $(FLAGS) -o $(SCRIPTS) $(SRC)
 	test -f $@
 	test -f $(SCRIPTS)/fcNCR_HandMeDown.psc
 
-package: pex $(ESP) $(STAMP)/submodules
+test:
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+check-overlays: $(STAMP)/submodules
+	$(PYTHON) tools/verify_overlays.py Data
+
+package: test check-overlays pex $(ESP) $(STAMP)/submodules
 	rm -rf $(STAGE) $(BUILD)/archive-input
 	mkdir -p $(STAGE)/Data $(BUILD)/archive-input/Scripts
 	cp $(ESP) $(STAGE)/Data/
+	@for file in $(LOOSE_FILES); do install -D -m 644 "$$file" "$(STAGE)/$$file"; done
+	$(PYTHON) tools/verify_overlays.py "$(STAGE)/Data"
 	cp $(SCRIPTS)/fcNCR_HandMeDown.pex $(BUILD)/archive-input/Scripts/
+	@for file in $(PACKED_FILES); do install -D -m 644 "$$file" "$(BUILD)/archive-input/$${file#Data/}"; done
 	$(PYTHON) -m fo4tools.cli ba2 pack "$(STAGE)/Data/$(BA2)" $(BUILD)/archive-input
 	$(PYTHON) tools/verify_archive.py "$(STAGE)/Data/$(BA2)" $(SCRIPTS)/fcNCR_HandMeDown.pex
 	mkdir -p $(dir $(DIST))
@@ -77,13 +99,6 @@ package: pex $(ESP) $(STAMP)/submodules
 	cd $(STAGE) && 7z a -t7z -mx=9 $(abspath $(DIST)) Data >/dev/null
 	7z t $(DIST) >/dev/null
 	@echo "created $(DIST)"
-
-$(LOCAL_JEZEBEL):
-	@if [ -x "$(LOCAL_JEZEBEL)" ]; then :; else \
-	  echo "error: $(LOCAL_JEZEBEL) not found"; \
-	  echo "       set JEZEBEL=/path/to/jezebel or JEZEBEL_VERSION=<release>"; \
-	  exit 1; \
-	fi
 
 $(TOOLS)/jezebel/jezebel:
 	@set -eu; \

@@ -1,0 +1,91 @@
+# Build and packaging
+
+Requires Git, Make, Python 3, curl and 7-Zip. Clone recursively or let Make
+initialize the pinned submodules. Packaging does not require Fallout 4, an ESP
+editor, a native compiler, or an audio encoder.
+
+```sh
+make                          # tests, compile, verify and package
+make pex                      # compile the complete quest PSL
+make test                     # source/asset/plugin/archive regressions
+make package VERSION=1.1.0-rc1 # explicit playtest candidate; no tag created
+make version                  # Git-derived version
+```
+
+Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folder.
+
+## Inputs
+
+- `Data/fallchildrens_ncr_armor_redux.esp` is the canonical finished plugin.
+- `scripts/fcNCR_HandMeDown.psl` is the complete source, including placements and
+  the guarded owned-instance overlay bridge. Its saved name is unchanged.
+- `Data/NativeOverlays` and the NCR NV identity list are loose runtime inputs.
+  `config/overlay-assets.json` freezes their hashes against the approved installed
+  artwork and identifies the two maps supplied by the framework instead.
+- `Data/Meshes/fcNCR` contains the three finished decal compatibility NIFs.
+- `Data/Sound/FX/fcNCR/courier-recording.wav` is the finished mono 44.1 kHz,
+  16-bit PCM music. Playback uses a native music-holotape radio scene and
+  `SOMDialogue2D_Holotape`, not a Papyrus `PlaySound` or a narrated voice chain.
+- `diary/*.md` contains the text sources; changing one does not automatically
+  edit the finished BOOK/TERM records.
+
+F4SE headers and fo4tools are pinned submodules. NativeOverlays is pinned to its
+public **1.0.0** source for `NativeOverlays.psc` declarations only; no framework
+binary or runtime is built or redistributed by this package. Generated Papyrus
+headers live under `build/headers/`.
+
+Make downloads the pinned Jezebel release and checks its published SHA-256.
+Override `JEZEBEL=/path/to/jezebel`, `HEADERS=...` or `FO4TOOLS_ROOT=...` explicitly
+for local validation. No sibling checkout is selected implicitly.
+
+## Packaging boundary
+
+Make stages twelve loose NCR files and two top-level files (ESP and Main BA2).
+The GNRL version-1 Main BA2 contains exactly:
+
+```text
+Scripts/fcNCR_HandMeDown.pex
+Meshes/fcNCR/ReduxHelmetDecals.nif
+Meshes/fcNCR/ReduxHelmetDecalsF.nif
+Meshes/fcNCR/ReduxHelmetDecalsGO.nif
+Sound/FX/fcNCR/courier-recording.wav
+```
+
+`tools/verify_archive.py` extracts and byte-compares all five entries, rejecting
+additional files. `tools/verify_overlays.py` checks the exact loose allowlist,
+approved hashes, JSON references, and separately supplied framework maps. The
+final archive is integrity-tested with 7-Zip.
+
+## Content authoring
+
+These tools edit the canonical plugin only when invoked explicitly; they are not
+part of `make package`:
+
+- `tools/restore_helmet_decals.py` imports the original 13 decal choices and
+  grafts their matching male/female/world surfaces onto Redux-compatible NIFs.
+  It requires explicit paths to the Enhanced ESP/Main BA2 and Redux Main BA2,
+  refuses occupied form IDs, and preserves Redux's original geometry and binds.
+- `tools/add_recording.py --master /path/to/Fallout4.esm` adds the optional music
+  tape using the vanilla Easy City Downs music-holotape pattern. It refuses
+  occupied IDs. The scene is a child of the vanilla HolotapesQuest, allowing
+  playback independently of our hunt's completion.
+
+The recording uses local NOTE/SCEN/SNDR IDs `C80`/`C81`/`C82`. Scene radio actions
+can reference a SNDR directly via HTID; no INFO/FUZ/voice actor is necessary for
+this music tape. The holotape output model supplies the engine effect chain, so
+no distortion is baked into the PCM. FUZ's normal header is 12 bytes followed by
+LIP bytes and RIFF/xWMA audio; the older discarded voice prototype's XMA/container
+assumptions were incorrect and are not used here.
+
+## Releases
+
+Versions derive from Git tags, without a leading `v`. Do not tag a final release
+until the installed package has passed its in-game playtest, including playback,
+placement, decals and archive script loading without an older loose PEX override.
+
+`.github/workflows/release.yml` builds numbered tags and supports a manual build.
+Manual runs upload to Nexus only when `upload_to_nexus` is selected; that is a
+real upload, not a dry run. Tag pushes upload/update the existing Nexus file and
+primary download. The secret is `NEXUSMODS_API_KEY`; no push or upload is needed
+for a local candidate. Source and public documentation remain in the repository,
+not in the runtime download.

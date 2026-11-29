@@ -1,20 +1,36 @@
-"""Verify the release GNRL archive contains exactly the compiled quest script."""
+"""Verify Main BA2: quest PEX, decal compatibility meshes and music only.
+
+NativeOverlays JSON/DDS/config must remain loose. Framework runtime files are
+never part of the NCR package, whether loose or archived.
+"""
+import struct
 import sys
 import tempfile
 from pathlib import Path
 from fo4tools import ba2
 
+ROOT = Path(__file__).resolve().parents[1]
+RESOURCES = ('Meshes/fcNCR/ReduxHelmetDecals.nif',
+             'Meshes/fcNCR/ReduxHelmetDecalsF.nif',
+             'Meshes/fcNCR/ReduxHelmetDecalsGO.nif',
+             'Sound/FX/fcNCR/courier-recording.wav')
+
 
 def verify(archive, script):
+    with Path(archive).open('rb') as stream:
+        if struct.unpack('<4sI4s', stream.read(12)) != (b'BTDX', 1, b'GNRL'):
+            raise ValueError('Release Main BA2 must be GNRL version 1')
+    expected = {'Scripts/fcNCR_HandMeDown.pex': Path(script)}
+    expected.update({name: ROOT / 'Data' / name for name in RESOURCES})
     names = ba2.list_names(archive)
-    if names != ['Scripts/fcNCR_HandMeDown.pex']:
+    if len(names) != len(expected) or set(names) != set(expected):
         raise ValueError(f'Unexpected archive contents: {names}')
     with tempfile.TemporaryDirectory() as tmp:
         ba2.extract_all(archive, tmp)
-        extracted = Path(tmp) / names[0]
-        if extracted.read_bytes() != Path(script).read_bytes():
-            raise ValueError('Archived script differs from compiled PEX')
-    print('Verified archive: exactly one PEX, byte-identical after extraction')
+        for name, source in expected.items():
+            if (Path(tmp) / name).read_bytes() != source.read_bytes():
+                raise ValueError('Archived payload differs from canonical input: ' + name)
+    print('Verified Main BA2: exactly one PEX, three decal meshes and music; no NativeOverlays resources')
 
 
 if __name__ == '__main__':

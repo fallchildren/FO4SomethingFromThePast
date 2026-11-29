@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "recording": {
+    "title": "A Courier's Recording",
+    "source": "Handmade guitar performance, original Ardour export session.wav",
+    "originalExportSha256": "a9666aac6cfe9c46f305e5bd482b37aeb685fac4ffdcb65922ba67b52e0bff9a",
+    "conversion": "44.1 kHz mono 16-bit PCM; resample/downmix only, no distortion or normalization",
+    "playback": "Vanilla type-6 holotape radio scene, explicit SNDR, SOMDialogue2D_Holotape"
+  },
+  "files": {
+    "Meshes/fcNCR/ReduxHelmetDecals.nif": {
+      "bytes": 156124,
+      "sha256": "8f70d4511735e4d888e41d17bf5e1a2b5466ce4e03e57d74b516dc52c7f87ada"
+    },
+    "Meshes/fcNCR/ReduxHelmetDecalsF.nif": {
+      "bytes": 156122,
+      "sha256": "a55784230eff9d850a0e040c1f4acb3f91848a0de04adbfb3c91c2a9e4ab5f7f"
+    },
+    "Meshes/fcNCR/ReduxHelmetDecalsGO.nif": {
+      "bytes": 114470,
+      "sha256": "539dd7076a2d7f8ab67fcd524de00adf2a72b49b920ea4e81816d9e13cddd5b4"
+    },
+    "Sound/FX/fcNCR/courier-recording.wav": {
+      "bytes": 14300498,
+      "sha256": "439894491cb2f160ef1524bf8339a2c15a3099139b80bfab66bb0e817cb0c80e"
+    }
+  }
+}

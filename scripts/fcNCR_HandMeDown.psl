@@ -9,7 +9,7 @@
 ;;        - seven paper letters, including the Sanctuary built-in kitchen counter;
 ;;          an old uncollected mailbox copy is retired after a replacement exists
 ;;        - the coat and helmet, loose on the Natick hillside dryer (0018B8BE)
-;;        - the log, loose on the changing table (0018BAE8)
+;;        - the log and optional guitar recording, beside each other on the changing table (0018BAE8)
 ;;        - one shovel, on the floor by the dryer/washer
 ;;   2. Tracks finds, optional onward breadcrumbs, journal history and one-time XP.
 ;;
@@ -53,6 +53,10 @@
   :flags [:hidden]
 
   (def Int TIMER_POLL 1 :const true)
+  ;; Overlay refresh has its own timer: the hunt poll drops to 10s once the quest
+  ;; is complete and stops entirely when every letter is found, which would leave
+  ;; the overlay never updating.
+  (def Int TIMER_OVERLAY 3 :const true)
   (def Int TIMER_SCENE 2 :const true)
 
   ;; NATICK_LOOSE_RUNTIME: keep pilot-era field names to adopt saved references.
@@ -66,6 +70,9 @@
   (def ObjectReference pilot_natick_preview_shovel nil)
   (def Bool natick_scene_busy false)
   (def Bool natick_shovel_placed false)
+  ;; New optional music tape: persistent independently of hunt stages/rewards.
+  (def ObjectReference natick_recording nil)
+  (def Bool natick_recording_placed false)
   (def Bool natick_previews_retired false)
   (def Int natick_scene_retries 0)
 
@@ -262,6 +269,9 @@
   (defn log_form [] Form
     (Game.GetFormFromFile 0x00000940 "fallchildrens_ncr_armor_redux.esp"))
 
+  (defn recording_form [] Form
+    (Game.GetFormFromFile 0x00000C80 "fallchildrens_ncr_armor_redux.esp"))
+
   (defn abernathy_form [] Form
     (Game.GetFormFromFile 0x00000A11 "fallchildrens_ncr_armor_redux.esp"))
 
@@ -437,6 +447,25 @@
             (Debug.Trace (str "fcNCR: loose Natick item placed for stage " taken_stage))))))
     placed)
 
+  ;; Add the recording to new and completed saves without moving the existing
+  ;; log or duplicating a tape that was collected, stored, dropped or deleted.
+  (defn place_natick_recording [[ObjectReference table]] None
+    (if (!= natick_recording nil)
+      (set! natick_recording_placed true)
+      (unless natick_recording_placed
+        (let [[Form tape (recording_form)]]
+          (when (!= tape nil)
+            (if (> (.GetItemCount (Game.GetPlayer) tape) 0)
+              (set! natick_recording_placed true)
+              (when (and (!= table nil) (.Is3DLoaded table))
+                (set! natick_recording (.PlaceAtMe table tape 1 true true false))
+                (when (!= natick_recording nil)
+                  (.MoveTo natick_recording table 14.0 -4.0 74.0 false)
+                  (.SetAngle natick_recording 0.0 0.0 245.225921)
+                  (.Enable natick_recording false)
+                  (set! natick_recording_placed true)
+                  (Debug.Trace "fcNCR: guitar recording placed beside the log")))))))))
+
   (defn stock_natick [] None
     (unless natick_scene_busy
       (set! natick_scene_busy true)
@@ -452,6 +481,7 @@
         (set! pilot_natick_real_log
           (ensure_natick_item pilot_natick_real_log (log_form) table 30
             0.0 0.0 74.0 0.0 0.0 245.225921))
+        (place_natick_recording table)
         ;; A saved flag also guards the generic shovel if its reference later
         ;; disappears. Owning any other vanilla shovel is irrelevant.
         (if (!= pilot_natick_real_shovel nil)
@@ -668,6 +698,18 @@
     (request_natick_scene)
     (refresh_letter_history)
     (refresh)
+    (set! overlay_refresh_busy false)
+    (set! overlay_refresh_again false)
+    (RegisterForCameraState)
+    (RegisterForMenuOpenCloseEvent "PipboyMenu")
+    (RegisterForMenuOpenCloseEvent "DialogueMenu")
+    (RegisterForMenuOpenCloseEvent "TerminalMenu")
+    (RegisterForMenuOpenCloseEvent "WorkshopMenu")
+    (RegisterForMenuOpenCloseEvent "ExamineMenu")
+    (RegisterForMenuOpenCloseEvent "ScopeMenu")
+    (refresh_overlay)
+    ;; Safety reconciliation only; normal transitions are event-driven below.
+    (StartTimer 30.0 TIMER_OVERLAY)
     (schedule_hunt_poll))
 
   (defevent OnQuestInit []
@@ -682,6 +724,9 @@
       (set! natick_scene_retries (- natick_scene_retries 1))
       (when (> natick_scene_retries 0)
         (StartTimer 2.0 TIMER_SCENE)))
+    (when (= aiTimerID TIMER_OVERLAY)
+      (refresh_overlay)
+      (StartTimer 30.0 TIMER_OVERLAY))
     (when (= aiTimerID TIMER_POLL)
       (poll)
       (unless (IsCompleted)
@@ -695,6 +740,29 @@
     :event OnPlayerLoadGame
     [sender]
     (startup))
+
+  ;; Equipment policy remains in Papyrus. Check after either equipment event;
+  ;; this also handles another item displacing the helmet from its slot.
+  (defremote on_overlay_equipped
+    :from (Game.GetPlayer)
+    :unregister false
+    :event OnItemEquipped
+    [sender base_item item_ref]
+    (refresh_overlay))
+
+  (defremote on_overlay_unequipped
+    :from (Game.GetPlayer)
+    :unregister false
+    :event OnItemUnequipped
+    [sender base_item item_ref]
+    (refresh_overlay))
+
+  (defevent OnPlayerCameraState [oldState newState]
+    (refresh_overlay))
+
+  ;; Examine close also reconciles changed visor OMODs without reloading art.
+  (defevent OnMenuOpenCloseEvent [asMenuName abOpening]
+    (refresh_overlay))
 
   ;; Reconcile loose placement after location changes and notice arriving in Natick.
   ;; Existing references are never moved/restocked by this reconciliation.
@@ -726,4 +794,218 @@
       (= base_item (hagen_form))       (note_fact 17)
       (= base_item (coat_form))   (note_fact 20)
       (= base_item (helmet_form)) (note_fact 25)
-      (= base_item (log_form))    (note_fact 30))))
+      (= base_item (log_form))    (note_fact 30)))
+
+  ;; ---------------------------------------------------------------------------
+  ;; Helmet visor overlay (NativeOverlays)
+  ;;
+  ;; The overlay is drawn by the native-overlays F4SE plugin and driven entirely
+  ;; from here: the plugin has no item binding of its own. That keeps "is the
+  ;; helmet worn, which colour, which camera" next to the quest that already
+  ;; knows about the helmet.
+  ;;
+  ;; Colour comes from the visor-colour OMOD installed on the worn helmet.
+  ;; GetWornItemMods reports the OMODs actually applied, including the object
+  ;; template default, so matching those form IDs is authoritative. The
+  ;; fc_VisorColor_*Keyword records are orphaned (nothing references them),
+  ;; which is why HasKeyword is not used.
+  ;;
+  ;; Typed helper parameters use [[Type name]]. Older helpers still use scratch
+  ;; variables; refresh events are coalesced below to avoid overlapping writes.
+  ;; ---------------------------------------------------------------------------
+
+  ;; Runtime equipment index, refreshed by overlay_helmet_worn before use.
+  (def Int overlay_eye_slot -1)
+
+  (def Int overlay_visor_current -1)
+  ;; Session-local native handle. Always validate it after loading a save.
+  (def Int overlay_instance 0)
+  (def Bool overlay_refresh_busy false)
+  (def Bool overlay_refresh_again false)
+
+  ;; Scratch values standing in for parameters.
+  (def Int overlay_arg_v 0)
+  (def Int overlay_arg_found 0)
+  (def ObjectMod overlay_arg_mod nil)
+
+  ;; Presence/minimum-version check BEFORE any overlay API call. F4SE returns
+  ;; the packed plugin metadata version, or -1 when missing. 1.0.0.0 = 16777216;
+  ;; reject a future breaking 2.x contract rather than calling it blindly.
+  (defn overlay_framework_available [] Bool
+    (let [[Int version (F4SE.GetPluginVersion "NativeOverlays")]]
+      (and (>= version 16777216) (< version 33554432))))
+
+  (defn overlay_menu_blocked [] Bool
+    (or (UI.IsMenuOpen "PipboyMenu")
+        (UI.IsMenuOpen "DialogueMenu")
+        (UI.IsMenuOpen "TerminalMenu")
+        (UI.IsMenuOpen "WorkshopMenu")
+        (UI.IsMenuOpen "ExamineMenu")
+        (UI.IsMenuOpen "ScopeMenu")))
+
+  (defn overlay_is_first_person [] Bool
+    ;; Camera state 0 is first person; same test the old Overlays framework used.
+    (= (Game.GetCameraState) 0))
+
+  ;; Is the helmet worn?
+  ;;
+  ;; Reads the worn eyes item the same way Fallout:Overlays:Framework.GetFile
+  ;; does: walk the equipment slots and take the first entry whose .item is our
+  ;; ARMO. Comparing the item identity directly is simpler than the framework's
+  ;; slot-mask filter and gives the same answer for a single known helmet.
+  ;;
+  ;; .-item, not .item: on a struct, .Member lowers to a method call with the
+  ;; result typed Int, so .item never equals an
+  ;; ARMO and always read as not-worn.
+  ;;
+  ;; These are equipment indices, not numbered biped slots. Store the matched
+  ;; index for the subsequent GetWornItemMods call.
+  (defn overlay_helmet_worn [] Bool
+    (let [[Form target (helmet_form)]
+          [Bool found false]
+          [Int slot 0]]
+      (set! overlay_eye_slot -1)
+      (while (and (not found) (<= slot 17))
+        (when (= (.-item (.GetWornItem (Game.GetPlayer) slot false)) target)
+          (set! found true)
+          (set! overlay_eye_slot slot)
+          (set! overlay_arg_msg (str "helmet found in slot " slot))
+          (overlay_log_msg))
+        (set! slot (+ slot 1)))
+      found))
+
+  ;; Index of the installed visor-colour OMOD, or -1. Uses the scratch vars
+  ;; overlay_arg_mod / overlay_arg_found.
+  (defn overlay_match_current [] None
+    (when (!= overlay_arg_mod nil)
+      (let [[Form mod overlay_arg_mod]]
+        (cond
+          (!= overlay_arg_found -1) None
+          (= mod (Game.GetFormFromFile 0x00081B "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 0)
+          (= mod (Game.GetFormFromFile 0x00081C "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 1)
+          (= mod (Game.GetFormFromFile 0x00081E "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 2)
+          (= mod (Game.GetFormFromFile 0x00081F "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 3)
+          (= mod (Game.GetFormFromFile 0x000820 "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 4)
+          (= mod (Game.GetFormFromFile 0x00081A "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 5)
+          (= mod (Game.GetFormFromFile 0x00081D "fallchildrens_ncr_armor_redux.esp")) (set! overlay_arg_found 6)
+          :else None))))
+
+  (defn overlay_read_visor [] Int
+    (set! overlay_arg_found -1)
+    (let [[[ObjectMod] mods (.GetWornItemMods (Game.GetPlayer) overlay_eye_slot)]]
+      (when (!= mods nil)
+        (let [[Int i 0]]
+          (while (and (= overlay_arg_found -1) (< i (alength mods)))
+            (set! overlay_arg_mod (aget mods i))
+            (overlay_match_current)
+            (set! i (+ i 1))))))
+    overlay_arg_found)
+
+  ;; Colours sampled from this plugin's own visor LIGH records, so the overlay
+  ;; matches what the helmet's lights actually do. Pushed to shader slots 0..2.
+  ;; Uses the scratch var overlay_arg_v.
+  (defn overlay_set_rgb [[Float red] [Float green] [Float blue]] None
+    (when (overlay_framework_available)
+      (when (> overlay_instance 0)
+        (NativeOverlays.SetInstanceParam "fcNCR.HelmetVisor" overlay_instance 0 red)
+        (NativeOverlays.SetInstanceParam "fcNCR.HelmetVisor" overlay_instance 1 green)
+        (NativeOverlays.SetInstanceParam "fcNCR.HelmetVisor" overlay_instance 2 blue))))
+
+  (defn overlay_apply_colour [] None
+    (cond
+      (= overlay_arg_v 0) (do (overlay_set_rgb 0.854902 0.105882 0.105882) (set! overlay_arg_msg "visor colour: Red"))
+      (= overlay_arg_v 1) (do (overlay_set_rgb 0.341176 0.607843 0.850980) (set! overlay_arg_msg "visor colour: Blue"))
+      (= overlay_arg_v 2) (do (overlay_set_rgb 0.364706 0.764706 0.298039) (set! overlay_arg_msg "visor colour: Green"))
+      (= overlay_arg_v 3) (do (overlay_set_rgb 0.984314 0.968627 0.909804) (set! overlay_arg_msg "visor colour: Bright"))
+      (= overlay_arg_v 4) (do (overlay_set_rgb 0.937255 0.407843 0.090196) (set! overlay_arg_msg "visor colour: Orange"))
+      (= overlay_arg_v 5) (do (overlay_set_rgb 0.909804 0.823529 0.568627) (set! overlay_arg_msg "visor colour: Yellow"))
+      (= overlay_arg_v 6) (do (overlay_set_rgb 0.396078 0.325490 0.792157) (set! overlay_arg_msg "visor colour: Purple"))
+      :else (set! overlay_arg_msg "no visor colour OMOD recognised; colour unchanged"))
+    (overlay_log_msg))
+
+  (defn overlay_apply_visor [] None
+    (set! overlay_arg_v (overlay_read_visor))
+    (if (!= overlay_arg_v overlay_visor_current)
+      (do
+        (set! overlay_visor_current overlay_arg_v)
+        (overlay_apply_colour))))
+
+  ;; Startup and the independent overlay timer set fade targets. Native code
+  ;; interpolates per frame; repeated targets do not restart transitions.
+  ;; Camera/equip changes reuse the loaded definition rather than reloading it.
+  (defn refresh_overlay [] None
+    (set! overlay_refresh_again true)
+    (unless overlay_refresh_busy
+      (set! overlay_refresh_busy true)
+      (while overlay_refresh_again
+        (set! overlay_refresh_again false)
+        (refresh_overlay_once))
+      (set! overlay_refresh_busy false)))
+
+  (defn refresh_overlay_once [] None
+    (when (overlay_framework_available)
+    (let [[Bool worn (overlay_helmet_worn)]
+          [Bool first (overlay_is_first_person)]
+          [Bool wanted (and worn first (not (overlay_menu_blocked)))]]
+      ;; Log every evaluation, not just the first. A guard here meant a single
+      ;; early failure left no evidence anywhere, and "did it run at all" could
+      ;; not be answered from the log. refresh_overlay is driven by state
+      ;; changes and the poll timer, so the volume is trivial.
+      (set! overlay_arg_msg (str "refresh: worn=" worn " first=" first " wanted=" wanted))
+      (overlay_log_msg)
+      ;; Owned handles are invalidated natively before loading a save. Validate
+      ;; the saved integer rather than assuming it still names a live instance.
+      (when (= (NativeOverlays.GetInstanceState "fcNCR.HelmetVisor" overlay_instance) "invalid")
+        (set! overlay_instance 0))
+      (if wanted
+        (do
+          (when (= overlay_instance 0)
+            (set! overlay_instance (NativeOverlays.CreateInstance "fcNCR.HelmetVisor" "Data/NativeOverlays/ncr-visor/motion-lab.json"))
+            (set! overlay_visor_current -2)
+            (set! overlay_arg_msg (str "CreateInstance motion-lab handle=" overlay_instance " framework=" (NativeOverlays.GetVersion)))
+            (overlay_log_msg)
+            (when (> overlay_instance 0)
+              (NativeOverlays.FadeInstanceOpacity "fcNCR.HelmetVisor" overlay_instance 0.0 0.0)
+              ;; Papyrus permits breathing; native movement drives rate/recovery.
+              (NativeOverlays.SetInstanceBreathEnabled "fcNCR.HelmetVisor" overlay_instance true)
+              ;; Native weather input drives wetting/drying; no Papyrus rain timer.
+              (NativeOverlays.SetInstanceRainEnabled "fcNCR.HelmetVisor" overlay_instance true)))
+          (when (> overlay_instance 0)
+            (overlay_apply_visor)
+            (NativeOverlays.SetInstanceVisible "fcNCR.HelmetVisor" overlay_instance true)
+            (NativeOverlays.FadeInstanceOpacity "fcNCR.HelmetVisor" overlay_instance 1.0 0.2)))
+        ;; Retain this instance at opacity zero; never hide another script's slot.
+        (when (> overlay_instance 0)
+          (NativeOverlays.FadeInstanceOpacity "fcNCR.HelmetVisor" overlay_instance 0.0 0.2))))))
+
+  ;; Console diagnostics only; no timers or normal gameplay polling.
+  (defn overlay_rain_exposure [[Float exposure]] None
+    (when (overlay_framework_available)
+      (Debug.Trace (str "[fcNCR_HandMeDown] rain exposure accepted="
+        (NativeOverlays.SetInstanceRainExposure "fcNCR.HelmetVisor" overlay_instance exposure)))))
+
+  (defn overlay_log_rain [] None
+    (when (overlay_framework_available)
+      (Debug.Trace (str "[fcNCR_HandMeDown] "
+        (NativeOverlays.DescribeInstance "fcNCR.HelmetVisor" overlay_instance)))))
+
+  (defn overlay_auto_lighting [[Bool enabled]] None
+    (when (overlay_framework_available)
+      (Debug.Trace (str "[fcNCR_HandMeDown] auto lighting accepted="
+        (NativeOverlays.SetInstanceAutoLighting "fcNCR.HelmetVisor" overlay_instance enabled)))))
+
+  (defn overlay_log_environment [] None
+    (when (overlay_framework_available)
+      (Debug.Trace (str "[fcNCR_HandMeDown] "
+        (NativeOverlays.DescribeInstance "fcNCR.HelmetVisor" overlay_instance)))))
+
+  (def String overlay_arg_msg "")
+
+  ;; Debug.Trace writes to the main Papyrus log (Logs/Script/Papyrus.N.log),
+  ;; which the engine always maintains. The per-mod user log needs OpenUserLog
+  ;; and has not been producing files here, so it is not worth depending on for
+  ;; debugging.
+  (defn overlay_log_msg [] None
+    (Debug.Trace (str "[fcNCR_HandMeDown] " overlay_arg_msg)))
+
+)

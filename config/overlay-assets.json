@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "frameworkVersion": "1.0.0",
+  "definition": "NativeOverlays/ncr-visor/motion-lab.json",
+  "provenance": "Byte-identical snapshot of the user-approved installed overlay resources; no regenerated or older artwork.",
+  "files": {
+    "F4SE/Plugins/NativeOverlays/nightvision_sources.txt": {
+      "bytes": 4372,
+      "sha256": "e03e318e6195a0ee6745b0a8495252141e29a0da89a2fa3753f20a2cac385efb"
+    },
+    "NativeOverlays/glass-fx/lens-mask.dds": {
+      "bytes": 4916048,
+      "sha256": "09cc58cfc0d733ba120dfac9b0dde7e3abdcd869b5968de245ca37f370ac13b8"
+    },
+    "NativeOverlays/ncr-visor/motion-lab.json": {
+      "bytes": 2715,
+      "sha256": "ff730ba86c6b2040e395a5528b709e6c84412897b2bf2f1e8bc9733ac6c24b95"
+    },
+    "NativeOverlays/ranger-interior/brow-albedo.dds": {
+      "bytes": 19661648,
+      "sha256": "dc06489ad9905b3edbc881906503be92f213dc6caa0260735386a73b00cbd5bb"
+    },
+    "NativeOverlays/ranger-interior/glass-condensation.dds": {
+      "bytes": 19661648,
+      "sha256": "f5f8ebbbe9f73741307759910ce40fe25d339bf171d6bf4e952881dbe1602e42"
+    },
+    "NativeOverlays/ranger-interior/glass-cracks.dds": {
+      "bytes": 4916048,
+      "sha256": "de99db660e25efdf3ade71565dcf6b37847e42878256f743263a019f5ac26384"
+    },
+    "NativeOverlays/ranger-interior/glass-grime.dds": {
+      "bytes": 19661648,
+      "sha256": "5db1fde97d2a3a66a8806fb85ed1fd729ea2ee243158ae98df35e8ad78ad3a68"
+    },
+    "NativeOverlays/ranger-interior/helmet-material.dds": {
+      "bytes": 4916048,
+      "sha256": "149cf7a499ba83420d5a7199d2f31de6ad3323abb233365027b8bb801ca9fb4c"
+    },
+    "NativeOverlays/ranger-interior/helmet-normal.dds": {
+      "bytes": 19661648,
+      "sha256": "9dfe839a83c9d68f029b3b39f5ca49507755287cfc2aeffe3e39f38230ae2717"
+    },
+    "NativeOverlays/ranger-interior/interior-albedo.dds": {
+      "bytes": 19661648,
+      "sha256": "4478c1e8e3d7209d17b0ad4dc3c23226de0b28281a864384171afc77eb82d535"
+    },
+    "NativeOverlays/ranger-interior/mask-material.dds": {
+      "bytes": 4916048,
+      "sha256": "d2eb10666cfedfc9b4eafd8fcc84a2a2705058eda03df028d115e15682879cbe"
+    },
+    "NativeOverlays/ranger-interior/mask-normal.dds": {
+      "bytes": 19661648,
+      "sha256": "60bd8d94c261adb947fd9f545c040c39f981b29d62cf4ed6050938e9e3a26d2b"
+    }
+  },
+  "frameworkResources": {
+    "NativeOverlays/glass-fx/toadstorm-droplets.dds": {
+      "bytes": 5592560,
+      "sha256": "4cffec69d5ee5804357d04149f559c2b1177f091002fa1364a6d41bac02c74ce"
+    },
+    "NativeOverlays/glass-fx/toadstorm-rivulets.dds": {
+      "bytes": 5592560,
+      "sha256": "42f4ff84e47ada4734e7505e4c9390969de1f4fe74ce61574db42fa174b3ce5b"
+    }
+  }
+}
