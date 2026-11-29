@@ -101,7 +101,34 @@ no distortion is baked into the PCM. FUZ's normal header is 12 bytes followed by
 LIP bytes and RIFF/xWMA audio; the older discarded voice prototype's XMA/container
 assumptions were incorrect and are not used here.
 
+## Original ESP asset dependencies
+
+The canonical plugin requires `Fallout4.esm`, `Tactical Night Vision.esp`,
+`ReduxRanger.esp` and `NVRH Enhanced.esp`, in that master order. Original ESPs and
+archives are dependencies, never bundled or modified by packaging.
+
+`tools/enable_asset_masters.py --redux /path/to/ReduxRanger.esp --enhanced
+/path/to/NVRH\ Enhanced.esp` is an explicit, one-time authoring conversion.
+It checks the audited source hashes in `config/asset-masters.json`, uses
+fo4tools' typed FormID traversal, verifies all 390 encoded self references and
+checks an inverse relocation against all 310 pre-conversion records. The plugin
+filename and low 24-bit identities are unchanged; no recompaction occurs.
+Original recipes receive a false `GetIsID == 2` condition (Boolean results can
+only be 0 or 1). Enhanced's original helmet reference is initially disabled,
+not deleted. Only the reference's world/cell child-group path is copied, not
+broad WRLD/CELL payload overrides. Parent forms resolve through the masters.
+
+The new fo4tools `esprefs` module is a bounded, non-interactive implementation,
+not a dependency on xEdit's GUI. Its source and condition data adapt xEdit's
+MPL-2.0 layouts; the pinned fo4tools checkout includes notices and license text.
+Unsupported layouts fail before mutation. New inputs require a coverage audit;
+never replace arbitrary 32-bit integers simply because they resemble FormIDs.
+
 ## Releases
+
+Before publishing a release, ensure every pinned submodule commit is available
+from its configured public URL; publish a changed build-tool dependency first.
+Local dependency commits are not uploaded by Make.
 
 Versions derive from Git tags, without a leading `v`. Do not tag a final release
 until the installed package has passed its in-game playtest, including playback,

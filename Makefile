@@ -80,6 +80,7 @@ $(PEX_FILES): $(SCRIPTS)/%.pex: scripts/%.psl $(JEZEBEL) $(FLAGS) FORCE
 	test -f $(SCRIPTS)/$*.psc
 
 test:
+	$(PYTHON) -m unittest fo4tools.test_esprefs
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
 
 check-overlays: $(STAMP)/submodules

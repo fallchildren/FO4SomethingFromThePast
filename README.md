@@ -21,11 +21,11 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
 
 1. Install [Tactical Night Vision](https://www.nexusmods.com/fallout4/mods/58710).
    Its plugin is a master and must load before `fallchildrens_ncr_armor_redux.esp`.
-2. Install the asset archives from
-   [NCR Veteran Ranger – Redux](https://www.nexusmods.com/fallout4/mods/92572) and
-   [Ranger Helmet Enhanced](https://www.nexusmods.com/fallout4/mods/41629).
-   **Disable their ESPs**, but keep their original BA2 archives registered in
-   `Fallout4Custom.ini`; this release does not replace those archives.
+2. Install [NCR Veteran Ranger – Redux](https://www.nexusmods.com/fallout4/mods/92572)
+   and [Ranger Helmet Enhanced](https://www.nexusmods.com/fallout4/mods/41629),
+   including their original ESPs and BA2 archives. **Enable `ReduxRanger.esp`
+   and `NVRH Enhanced.esp` before this mod.** They are required masters, so their
+   archives load normally—no manual BA2 registration is needed.
 3. For the helmet-interior effects, install
    [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **1.x,
    at least 1.0.0**, separately, with its matching F4SE and Address Library.
@@ -39,6 +39,10 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
 cannot be moved into a BA2. The Main BA2 contains the quest and recording scripts,
 three helmet compatibility meshes and the music; it loads automatically with this mod's ESP.
 The NativeOverlays DLL, shader, API PEX and shared rain maps are a separate download.
+
+Original crafting recipes and the Enhanced plugin's placed helmet are suppressed
+by compatibility overrides; our hunt and merged equipment remain the active path.
+Existing original-mod items are not stripped from saves.
 
 For upgrades, old loose scripts, case-sensitive Proton installations and shared
 NV configuration, see the **[installation guide](docs/installation.md)**.

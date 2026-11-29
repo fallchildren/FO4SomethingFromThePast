@@ -29,16 +29,35 @@ the NCR NV source identities. Old procedural/test artwork and obsolete asset
 manifests are not shipped. NativeOverlays separately supplies its DLL, API PEX,
 shader, settings, licences and the two shared Toadstorm maps.
 
-The required original armor archives supply the other equipment textures,
-materials and meshes. Keep their INI registration even though their ESPs are
-turned off. This mod's own Main BA2 loads automatically with its enabled ESP.
+The required original armor mods supply the other equipment textures, materials
+and meshes. **Enable both `ReduxRanger.esp` and `NVRH Enhanced.esp`**, along with
+Tactical Night Vision, before `fallchildrens_ncr_armor_redux.esp`. All three are
+required masters. Keep the original BA2 filenames; the enabled ESPs register
+them automatically. This mod's Main BA2 also loads automatically.
+
+Manual INI registration of the Redux/Enhanced archives is no longer needed.
+When upgrading, remove only those four archive names from any manual archive
+list you previously added; preserve other mods' entries and other INI settings.
+Do not delete or replace the original ESPs with dummy plugins.
+
+Our compatibility overrides hide all 51 original crafting recipes and initially
+disable Enhanced's original placed helmet without deleting its reference.
+Supporting forms remain loaded for the masters and other patches; already
+collected original-mod items are not deleted or converted. The upstream mods
+have no startup quests requiring a scripted shutdown. Their installed versions
+should match the audited inputs documented in `config/asset-masters.json` in
+source; patches that re-enable the original recipes/reference can conflict.
 
 ## Upgrading
 
 1. Back up your save and the previous version.
-2. Replace this mod's ESP, Main BA2 and supplied loose overlay resources.
-3. Remove/disable an older **loose** `Scripts/fcNCR_HandMeDown.pex` from this mod,
-   including mod-manager overrides. Loose scripts override the newly built BA2.
+2. Enable the two original ESP masters as described above, then replace this
+   mod's ESP, Main BA2 and supplied loose overlay resources. Keep our plugin
+   filename unchanged; adding masters relocates file-relative indices, not
+   local saved item/quest identities. Do not compact its FormIDs.
+3. Remove/disable older **loose** `Scripts/fcNCR_HandMeDown.pex` or
+   `Scripts/fcNCR_RecordingScene.pex` from this mod, including mod-manager
+   overrides. Loose scripts override the newly built BA2.
    Do not remove scripts or archives belonging to other mods.
 4. Restart Fallout 4 before loading the save. No quest reset, uninstall or clean
    save is intended or required.

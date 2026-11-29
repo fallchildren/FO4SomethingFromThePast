@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from fo4tools import ba2, esptree, nif
+from fo4tools import ba2, esprefs, esptree, espwrite as W, nif
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -33,6 +33,26 @@ class ContentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tree = esptree.load(ROOT / 'Data/fallchildrens_ncr_armor_redux.esp')
+        # Compare the old compatibility fixture in its original file namespace.
+        # New upstream overrides are tested separately, never mistaken for ours.
+        def own(items):
+            result = []
+            for item in items:
+                if isinstance(item, W.Group):
+                    item.items = own(item.items)
+                    if item.items: result.append(item)
+                elif item.fid >> 24 not in (2, 3): result.append(item)
+            return result
+        cls.tree.items = own(cls.tree.items)
+        esprefs.remap_formids(cls.tree, {4: 2})
+        subs = []; skip = False
+        for sub in cls.tree.header.subs:
+            if sub.sig == 'MAST' and sub.as_str() in ('ReduxRanger.esp', 'NVRH Enhanced.esp'):
+                skip = True; continue
+            if skip:
+                assert sub.sig == 'DATA'; skip = False; continue
+            subs.append(sub)
+        cls.tree.header.subs = subs
         cls.records = {r.fid: r for r in cls.tree.walk()}
         cls.baseline = json.loads((ROOT / 'tests/fixtures/base-plugin-records.json').read_text())
 
