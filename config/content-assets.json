@@ -5,7 +5,10 @@
     "source": "Handmade guitar performance, original Ardour export session.wav",
     "originalExportSha256": "a9666aac6cfe9c46f305e5bd482b37aeb685fac4ffdcb65922ba67b52e0bff9a",
     "conversion": "44.1 kHz mono 16-bit PCM; resample/downmix only, no distortion or normalization",
-    "playback": "Vanilla type-6 holotape radio scene, explicit SNDR, SOMDialogue2D_Holotape"
+    "playback": "Vanilla type-6 holotape radio scene, explicit SNDR, SOMDialogue2D_Holotape",
+    "descriptorAttenuationDb": 0,
+    "volumeCategory": "AudioCategoryRadio",
+    "backgroundScore": "Scene-owned copy of vanilla Pip-Boy music blocker; removed on scene end/stop, watchdog and player-load reconciliation"
   },
   "files": {
     "Meshes/fcNCR/ReduxHelmetDecals.nif": {

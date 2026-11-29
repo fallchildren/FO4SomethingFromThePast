@@ -1,4 +1,4 @@
-"""Verify Main BA2: quest PEX, decal compatibility meshes and music only.
+"""Verify Main BA2: quest/recording PEX, decal compatibility meshes and music only.
 
 NativeOverlays JSON/DDS/config must remain loose. Framework runtime files are
 never part of the NCR package, whether loose or archived.
@@ -16,11 +16,12 @@ RESOURCES = ('Meshes/fcNCR/ReduxHelmetDecals.nif',
              'Sound/FX/fcNCR/courier-recording.wav')
 
 
-def verify(archive, script):
+def verify(archive, script, scene_script):
     with Path(archive).open('rb') as stream:
         if struct.unpack('<4sI4s', stream.read(12)) != (b'BTDX', 1, b'GNRL'):
             raise ValueError('Release Main BA2 must be GNRL version 1')
-    expected = {'Scripts/fcNCR_HandMeDown.pex': Path(script)}
+    expected = {'Scripts/fcNCR_HandMeDown.pex': Path(script),
+                'Scripts/fcNCR_RecordingScene.pex': Path(scene_script)}
     expected.update({name: ROOT / 'Data' / name for name in RESOURCES})
     names = ba2.list_names(archive)
     if len(names) != len(expected) or set(names) != set(expected):
@@ -30,7 +31,7 @@ def verify(archive, script):
         for name, source in expected.items():
             if (Path(tmp) / name).read_bytes() != source.read_bytes():
                 raise ValueError('Archived payload differs from canonical input: ' + name)
-    print('Verified Main BA2: exactly one PEX, three decal meshes and music; no NativeOverlays resources')
+    print('Verified Main BA2: exactly two PEX, three decal meshes and music; no NativeOverlays resources')
 
 
 if __name__ == '__main__':

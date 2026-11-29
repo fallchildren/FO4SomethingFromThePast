@@ -6,7 +6,7 @@ editor, a native compiler, or an audio encoder.
 
 ```sh
 make                          # tests, compile, verify and package
-make pex                      # compile the complete quest PSL
+make pex                      # compile quest and recording-scene PSL
 make test                     # source/asset/plugin/archive regressions
 make package VERSION=1.1.0-rc1 # explicit playtest candidate; no tag created
 make version                  # Git-derived version
@@ -19,6 +19,8 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
 - `Data/fallchildrens_ncr_armor_redux.esp` is the canonical finished plugin.
 - `scripts/fcNCR_HandMeDown.psl` is the complete source, including placements and
   the guarded owned-instance overlay bridge. Its saved name is unchanged.
+- `scripts/fcNCR_RecordingScene.psl` scopes background-score suppression to the
+  tape's native scene, releasing it on stop/end and reconciling it after loading.
 - `Data/NativeOverlays` and the NCR NV identity list are loose runtime inputs.
   `config/overlay-assets.json` freezes their hashes against the approved installed
   artwork and identifies the two maps supplied by the framework instead.
@@ -45,13 +47,14 @@ The GNRL version-1 Main BA2 contains exactly:
 
 ```text
 Scripts/fcNCR_HandMeDown.pex
+Scripts/fcNCR_RecordingScene.pex
 Meshes/fcNCR/ReduxHelmetDecals.nif
 Meshes/fcNCR/ReduxHelmetDecalsF.nif
 Meshes/fcNCR/ReduxHelmetDecalsGO.nif
 Sound/FX/fcNCR/courier-recording.wav
 ```
 
-`tools/verify_archive.py` extracts and byte-compares all five entries, rejecting
+`tools/verify_archive.py` extracts and byte-compares all six entries, rejecting
 additional files. `tools/verify_overlays.py` checks the exact loose allowlist,
 approved hashes, JSON references, and separately supplied framework maps. The
 final archive is integrity-tested with 7-Zip.
@@ -68,9 +71,19 @@ part of `make package`:
 - `tools/add_recording.py --master /path/to/Fallout4.esm` adds the optional music
   tape using the vanilla Easy City Downs music-holotape pattern. It refuses
   occupied IDs. The scene is a child of the vanilla HolotapesQuest, allowing
-  playback independently of our hunt's completion.
+  playback independently of our hunt's completion. `--update-audio` updates an
+  existing tape's audio configuration without changing its saved identities.
 
-The recording uses local NOTE/SCEN/SNDR IDs `C80`/`C81`/`C82`. Scene radio actions
+The recording uses local NOTE/SCEN/SNDR IDs `C80`/`C81`/`C82` and a private
+music-blocker MUSC at `C83`. The sound descriptor has zero extra attenuation,
+rather than inheriting the bugle's 12.78 dB reduction. The unchanged PCM peaks
+at approximately -1.6 dBFS; do not amplify it blindly and clip the transients.
+The private MUSC follows vanilla `_PIPBOY_MUSIC_BLOCKER` (100 dB score ducking,
+0.3-second fade and a silent track). Scene start/end, an active-scene watchdog
+and player-load reconciliation manage only this owned music-stack entry; no
+volume settings or shared vanilla music types are changed.
+
+The recording follows the game's Radio volume slider. Scene radio actions
 can reference a SNDR directly via HTID; no INFO/FUZ/voice actor is necessary for
 this music tape. The holotape output model supplies the engine effect chain, so
 no distortion is baked into the PCM. FUZ's normal header is 12 bytes followed by

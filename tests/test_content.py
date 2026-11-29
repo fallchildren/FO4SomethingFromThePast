@@ -37,7 +37,7 @@ class ContentTests(unittest.TestCase):
         for fid, expected in self.baseline['records'].items():
             self.assertEqual(fingerprint(self.records[int(fid, 16)]), expected, fid)
         added = set(self.records) - {int(fid, 16) for fid in self.baseline['records']}
-        self.assertEqual(added, set(range(0x02000844, 0x0200086D)) | {0x02000C80, 0x02000C81, 0x02000C82})
+        self.assertEqual(added, set(range(0x02000844, 0x0200086D)) | {0x02000C80, 0x02000C81, 0x02000C82, 0x02000C83})
         self.assertTrue(self.tree.header.flags & 0x200)
         self.assertTrue(all((fid & 0xFFFFFF) <= 0xFFF for fid in self.records if fid >> 24 == 2))
 
@@ -91,6 +91,32 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(len(children), 1)
         self.assertIn(scene, children[0].items)
 
+    def test_recording_level_has_no_inherited_bugle_attenuation(self):
+        sound = self.records[0x02000C82]
+        self.assertEqual(sound.get_payload('BNAM'), bytes.fromhex('000080000000'))
+        self.assertEqual(sound.get_payload('GNAM'), struct.pack('<I', 0x21B16))
+
+    def test_music_suppression_is_private_and_scene_scoped(self):
+        scene = self.records[0x02000C81]
+        name = b'fcNCR_RecordingScene'
+        self.assertEqual(scene.get_payload('VMAD'), struct.pack('<4H', 6, 2, 1, len(name)) + name + bytes(3))
+        music = self.records[0x02000C83]
+        self.assertEqual(music.sig, 'MUSC')
+        self.assertEqual(music.edid, 'fc_music_recording_blocker')
+        self.assertEqual(music.get_payload('FNAM'), struct.pack('<I', 0x20))
+        self.assertEqual(music.get_payload('PNAM'), struct.pack('<HH', 4, 10000))
+        self.assertAlmostEqual(struct.unpack('<f', music.get_payload('WNAM'))[0], 0.3)
+        self.assertEqual(music.get_payload('TNAM'), struct.pack('<I', 0x137FA))
+        source = (ROOT / 'scripts/fcNCR_RecordingScene.psl').read_text()
+        self.assertIn('0x00000C83 "fallchildrens_ncr_armor_redux.esp"', source)
+        self.assertIn('(defevent OnBegin []\n    (startup))', source)
+        self.assertIn('(defevent OnEnd []\n    (release_music))', source)
+        self.assertIn('(CancelTimer 1)', source)
+        self.assertIn('(.Remove music)', source)
+        self.assertIn('(if (IsPlaying)\n        (StartTimer 0.5 1)\n        (release_music))', source)
+        self.assertIn(':event OnPlayerLoadGame\n    [sender]\n    (startup)', source)
+        self.assertNotRegex(source, r'SetVolume|SetINIFloat|0x0*498[Dd]6|NativeOverlays\.')
+
     def test_music_is_full_length_mono_pcm_and_content_hashes_match(self):
         with wave.open(str(ROOT / 'Data/Sound/FX/fcNCR/courier-recording.wav')) as music:
             self.assertEqual((music.getnchannels(), music.getsampwidth(), music.getframerate()), (1, 2, 44100))
@@ -118,12 +144,13 @@ class ContentTests(unittest.TestCase):
             script = Path(tmp) / 'script.pex'
             script.write_bytes(b'compiled PEX fixture')
             archive = Path(tmp) / 'main.ba2'
-            files = [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes())]
+            files = [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes()),
+                     ('Scripts/fcNCR_RecordingScene.pex', script.read_bytes())]
             files += [(name, (ROOT / 'Data' / name).read_bytes()) for name in RESOURCES]
             ba2.write_ba2(archive, files)
-            verify_archive(archive, script)
+            verify_archive(archive, script, script)
             ba2.write_ba2(archive, files[:-1] + [(files[-1][0], b'changed music')])
-            with self.assertRaises(ValueError): verify_archive(archive, script)
+            with self.assertRaises(ValueError): verify_archive(archive, script, script)
 
     def test_documentation_links_and_release_facing_readme(self):
         for path in [ROOT / 'README.md', *sorted((ROOT / 'docs').glob('*.md'))]:

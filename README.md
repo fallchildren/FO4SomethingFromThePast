@@ -14,7 +14,8 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
 - Tactical Night Vision colour matching the selected visor tint, with native
   replacement grading behind the glass when NativeOverlays is available.
 - **A Courier's Recording**: a little handmade guitar music on a holotape beside
-  the log, played through the game's normal holotape speaker distortion.
+  the log, played through the game's normal holotape speaker distortion, with
+  background score suppression during playback.
 
 ## Requirements and installation
 
@@ -35,8 +36,8 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
 5. Enable `fallchildrens_ncr_armor_redux.esp` and launch through F4SE.
 
 **Keep the supplied overlay JSON, DDS and NV-source configuration loose.** They
-cannot be moved into a BA2. The Main BA2 contains the quest script, three helmet
-compatibility meshes and the music; it loads automatically with this mod's ESP.
+cannot be moved into a BA2. The Main BA2 contains the quest and recording scripts,
+three helmet compatibility meshes and the music; it loads automatically with this mod's ESP.
 The NativeOverlays DLL, shader, API PEX and shared rain maps are a separate download.
 
 For upgrades, old loose scripts, case-sensitive Proton installations and shared

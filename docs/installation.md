@@ -16,9 +16,13 @@ Data/
   F4SE/Plugins/NativeOverlays/nightvision_sources.txt
 ```
 
-The Main BA2 has exactly five entries: the compiled `fcNCR_HandMeDown` quest
-script, three decal-compatible helmet meshes, and the guitar music WAV. No
-NativeOverlays JSON, DDS or configuration belongs inside it.
+The Main BA2 has exactly six entries: the compiled `fcNCR_HandMeDown` quest and
+`fcNCR_RecordingScene` scripts, three decal-compatible helmet meshes, and the
+guitar music WAV. No NativeOverlays JSON, DDS or configuration belongs inside it.
+
+The recording follows the **Radio** volume slider. Its native scene temporarily
+suppresses the background score, then releases suppression when playback stops
+or ends; no audio settings are changed.
 
 The 12 loose files are the active definition, its ten NCR DDS resources, and
 the NCR NV source identities. Old procedural/test artwork and obsolete asset

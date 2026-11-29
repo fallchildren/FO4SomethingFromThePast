@@ -1,0 +1,46 @@
+;; Scope music suppression to this tape's native scene, not the hunt or a fixed
+;; 162-second timer. Never alter the player's sliders or the shared Pip-Boy type.
+(defscript fcNCR_RecordingScene
+  "Temporarily ducks background music while A Courier's Recording plays."
+  :extends Scene
+  :flags [:hidden]
+
+  (defn music_blocker [] MusicType
+    (cast (Game.GetFormFromFile 0x00000C83 "fallchildrens_ncr_armor_redux.esp") MusicType))
+
+  (defn release_music [] None
+    (CancelTimer 1)
+    (let [[MusicType music (music_blocker)]]
+      (when (!= music nil)
+        (.Remove music))))
+
+  (defn startup [] None
+    ;; Also used after loading a save. Remove only our own possibly stale entry
+    ;; before restoring suppression if the native scene really is still active.
+    (release_music)
+    (when (IsPlaying)
+      (let [[MusicType music (music_blocker)]]
+        (when (!= music nil)
+          (.Add music)
+          (StartTimer 0.5 1)))))
+
+  (defevent OnBegin []
+    (startup))
+
+  (defevent OnEnd []
+    (release_music))
+
+  (defevent OnTimer [aiTimerID]
+    (when (= aiTimerID 1)
+      ;; Fallback for an interrupted scene whose end callback was missed. Do not
+      ;; repeatedly remove/add during playback: that would restart the duck fade.
+      (if (IsPlaying)
+        (StartTimer 0.5 1)
+        (release_music))))
+
+  (defremote on_player_load
+    :from (Game.GetPlayer)
+    :unregister false
+    :event OnPlayerLoadGame
+    [sender]
+    (startup)))

@@ -68,7 +68,7 @@ class NativeOverlaysTests(unittest.TestCase):
             script.write_bytes(b'compiled script fixture')
             ba2.write_ba2(archive, [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes()),
                                   ('NativeOverlays/ncr-visor/motion-lab.json', b'{}')])
-            with self.assertRaises(ValueError): verify_archive(archive, script)
+            with self.assertRaises(ValueError): verify_archive(archive, script, script)
 
 
 if __name__ == '__main__':

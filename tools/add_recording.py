@@ -17,13 +17,49 @@ WAV = 'Sound/FX/fcNCR/courier-recording.wav'
 def cstr(value): return value.encode('ascii') + b'\0'
 
 
+def configure_audio(tree, vanilla_music):
+    """Own the music-stack entry; leave the PCM and shared vanilla forms intact."""
+    base = len(tree.masters()) << 24
+    scene = tree.find('SCEN', base | 0xC81)
+    sound = tree.find('SNDR', base | 0xC82)
+    if (scene is None or sound is None or scene.edid != 'fc_scene_recording'
+            or sound.edid != 'fc_sound_recording'):
+        raise ValueError('Expected recording scene/sound missing')
+    # The bugle template attenuates its asset by 12.78 dB. Our guitar needs no
+    # extra descriptor attenuation; retain frequency, variance and priority.
+    values = sound.get_payload('BNAM')
+    if values is None or len(values) != 6: raise ValueError('Unexpected sound data')
+    sound.set('BNAM', values[:4] + bytes(2))
+    # A plain attached Scene script handles OnBegin/OnEnd, not scene fragments.
+    name = b'fcNCR_RecordingScene'
+    scene.set('VMAD', struct.pack('<4H', 6, 2, 1, len(name)) + name + bytes(3))
+    music_id = base | 0xC83
+    existing = tree.find('MUSC', music_id)
+    if music_id in tree.used_ids() and (existing is None or existing.edid != 'fc_music_recording_blocker'):
+        raise ValueError('Recording music ID occupied by unrelated content')
+    music = W.Record('MUSC', music_id, vanilla_music.subrecords(), form_version=131)
+    music.set('EDID', cstr('fc_music_recording_blocker'))
+    if existing is None:
+        tree.add_record(music)
+    else:
+        existing.subs = music.subs
+
+
+def update_audio(plugin, master):
+    tree = esptree.load(plugin)
+    music = next(r for r in espread.walk(Path(master).read_bytes()) if r.fid == 0x498D6)
+    configure_audio(tree, music)
+    tree.write(plugin)
+    print('Removed bugle attenuation; attached scene-owned music suppression')
+
+
 def add(plugin, master):
     tree = esptree.load(plugin)
     base = len(tree.masters()) << 24
     note_id, scene_id, sound_id = (base | n for n in (0xC80, 0xC81, 0xC82))
-    if tree.used_ids() & {note_id, scene_id, sound_id}:
+    if tree.used_ids() & {note_id, scene_id, sound_id, base | 0xC83}:
         raise ValueError('Recording IDs already occupied; review rather than replace')
-    needed = {0x00123867, 0x001221CB, 0x00121AC3}
+    needed = {0x00123867, 0x001221CB, 0x00121AC3, 0x000498D6}
     vanilla = {r.fid: r for r in espread.walk(Path(master).read_bytes()) if r.fid in needed}
     if set(vanilla) != needed: raise ValueError('Expected vanilla music-tape templates missing')
     note = W.Record('NOTE', note_id, vanilla[0x123867].subrecords(), form_version=131)
@@ -58,6 +94,7 @@ def add(plugin, master):
         child = W.Group(struct.pack('<I', PARENT), 10, 0, 0, [])
         quest_group.items.append(child)
     child.items.append(scene)
+    configure_audio(tree, vanilla[0x498D6])
     tree.write(plugin)
     print('Added A Courier\'s Recording: NOTE C80 -> SCEN C81 -> SNDR C82')
     print('PCM music:', WAV, '; engine holotape distortion; no FUZ required')
@@ -67,4 +104,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--plugin', default='Data/fallchildrens_ncr_armor_redux.esp')
     p.add_argument('--master', required=True, help='Fallout4.esm used only as an authoring reference')
-    a = p.parse_args(); add(a.plugin, a.master)
+    p.add_argument('--update-audio', action='store_true', help='Update an existing recording without replacing its identities')
+    a = p.parse_args()
+    (update_audio if a.update_audio else add)(a.plugin, a.master)
