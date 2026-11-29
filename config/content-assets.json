@@ -4,11 +4,19 @@
     "title": "A Courier's Recording",
     "source": "Handmade guitar performance, original Ardour export session.wav",
     "originalExportSha256": "a9666aac6cfe9c46f305e5bd482b37aeb685fac4ffdcb65922ba67b52e0bff9a",
-    "conversion": "44.1 kHz mono 16-bit PCM; resample/downmix only, no distortion or normalization",
-    "playback": "Vanilla type-6 holotape radio scene, explicit SNDR, SOMDialogue2D_Holotape",
+    "conversion": "44.1 kHz mono 16-bit PCM; loudness mastered to -16 LUFS / -2 dBTP with peak limiting; no baked holotape distortion",
+    "playback": "Vanilla type-6 holotape radio scene, explicit SNDR, private zero-attenuation copy of SOMDialogue2D_Holotape",
     "descriptorAttenuationDb": 0,
     "volumeCategory": "AudioCategoryRadio",
-    "backgroundScore": "Scene-owned copy of vanilla Pip-Boy music blocker; removed on scene end/stop, watchdog and player-load reconciliation"
+    "backgroundScore": "Scene-owned copy of vanilla Pip-Boy music blocker; removed on scene end/stop, watchdog and player-load reconciliation",
+    "unmasteredMonoSha256": "439894491cb2f160ef1524bf8339a2c15a3099139b80bfab66bb0e817cb0c80e",
+    "mastering": {
+      "filter": "loudnorm=I=-16:TP=-2:LRA=11:measured_I=-25.12:measured_TP=-1.61:measured_LRA=10.80:measured_thresh=-36.02:offset=0.58:linear=false,aresample=44100,apad,atrim=end_sample=7150227",
+      "integratedLufs": -16.25,
+      "truePeakDbtp": -1.99,
+      "loudnessRangeLu": 6.6
+    },
+    "outputAttenuationDb": 0
   },
   "files": {
     "Meshes/fcNCR/ReduxHelmetDecals.nif": {
@@ -25,7 +33,7 @@
     },
     "Sound/FX/fcNCR/courier-recording.wav": {
       "bytes": 14300498,
-      "sha256": "439894491cb2f160ef1524bf8339a2c15a3099139b80bfab66bb0e817cb0c80e"
+      "sha256": "f303c671425fe7e12610104eacc31473f0d7c12a509655f712fdafb84351de6c"
     }
   }
 }

@@ -159,6 +159,8 @@ Seen all of it before. First time I've read it with somebody else's log open.
 December 9th
 
 Snow since morning. Mutants by twice. Raiders once. A deathclaw once, up the street at dusk. Stood there 20 minutes and left. None of them came in. House looks like nothing.
+Found a guitar in a house the raiders had been using. Left behind. Still had all six strings.
+Brought it back. Played a little after dark. Put some on a spare tape.
 Job letter's in the pack. Sanctuary Hills is 3 days north. Haven't gone.
 Read the logs again. Still the roof.
 

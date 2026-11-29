@@ -1,4 +1,5 @@
 """Regression checks for the finished plugin, music and compatibility meshes."""
+from array import array
 import hashlib
 import json
 import re
@@ -15,11 +16,16 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from verify_archive import verify as verify_archive, RESOURCES
 
 IGNORED = {0x020008B1: {'MOD2', 'KWDA', 'KSIZ', 'APPR'}, 0x02000800: {'MOD2', 'MOD3'}}
+GUITAR_PROSE = (b'Found a guitar in a house the raiders had been using. Left behind. Still had all six strings.\n\n'
+                b'Brought it back. Played a little after dark. Put some on a spare tape.\n\n')
 
 
 def fingerprint(r):
+    # Remove only the explicitly approved insertion, not the other diary pages.
+    subs = [(s.sig, s.payload.replace(GUITAR_PROSE, b'') if r.fid == 0x02000950 and s.sig == 'UNAM'
+             else s.payload) for s in r.subs if s.sig not in IGNORED.get(r.fid, set())]
     value = [r.sig, r.fid, r.flags, r.form_version, r.vc, r.unknown,
-             [(s.sig, s.payload.hex()) for s in r.subs if s.sig not in IGNORED.get(r.fid, set())]]
+             [(sig, payload.hex()) for sig, payload in subs]]
     return hashlib.sha256(json.dumps(value, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -37,7 +43,7 @@ class ContentTests(unittest.TestCase):
         for fid, expected in self.baseline['records'].items():
             self.assertEqual(fingerprint(self.records[int(fid, 16)]), expected, fid)
         added = set(self.records) - {int(fid, 16) for fid in self.baseline['records']}
-        self.assertEqual(added, set(range(0x02000844, 0x0200086D)) | {0x02000C80, 0x02000C81, 0x02000C82, 0x02000C83})
+        self.assertEqual(added, set(range(0x02000844, 0x0200086D)) | {0x02000C80, 0x02000C81, 0x02000C82, 0x02000C83, 0x02000C84})
         self.assertTrue(self.tree.header.flags & 0x200)
         self.assertTrue(all((fid & 0xFFFFFF) <= 0xFFF for fid in self.records if fid >> 24 == 2))
 
@@ -82,8 +88,8 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(fields['PNAM'], struct.pack('<I', 0x544F3))
         self.assertEqual(fields['HTID'], struct.pack('<I', 0x02000C82))
         self.assertEqual(fields['DATA'], bytes(4))
-        self.assertEqual(fields['DMAX'], struct.pack('<I', 0x73265))
-        self.assertEqual(sound['ONAM'], struct.pack('<I', 0x73265))
+        self.assertEqual(fields['DMAX'], struct.pack('<I', 0x02000C84))
+        self.assertEqual(sound['ONAM'], struct.pack('<I', 0x02000C84))
         self.assertEqual(sound['ANAM'], b'Data\\Sound\\FX\\fcNCR\\courier-recording.wav\0')
         group = self.tree.top_group('QUST')
         children = [g for g in group.items if hasattr(g, 'group_type') and g.group_type == 10
@@ -95,6 +101,23 @@ class ContentTests(unittest.TestCase):
         sound = self.records[0x02000C82]
         self.assertEqual(sound.get_payload('BNAM'), bytes.fromhex('000080000000'))
         self.assertEqual(sound.get_payload('GNAM'), struct.pack('<I', 0x21B16))
+
+    def test_recording_output_keeps_native_effect_without_extra_attenuation(self):
+        output = self.records[0x02000C84]
+        self.assertEqual(output.sig, 'SOPM')
+        self.assertEqual(output.edid, 'fc_output_recording')
+        self.assertEqual(output.get_payload('VNAM'), struct.pack('<h', 0))
+        self.assertEqual(output.get_payload('ENAM'), struct.pack('<I', 0x72F3D))
+        self.assertEqual(output.get_payload('NAM1'), bytes(4))
+        self.assertEqual(output.get_payload('ONAM'), bytes.fromhex('4b4b4b0032323232640000004b004b0000640000004b004b'))
+
+    def test_natick_guitar_insertion_matches_source_without_other_diary_edits(self):
+        pages = [s.payload for s in self.records[0x02000950].subs if s.sig == 'UNAM' and GUITAR_PROSE in s.payload]
+        self.assertEqual(len(pages), 1)
+        self.assertTrue(pages[0].startswith(b'Snow since morning.'))
+        self.assertIn(GUITAR_PROSE + b"Job letter's in the pack.", pages[0])
+        source = (ROOT / 'diary/TAPE.md').read_text().split('December 9th\n\n')[1].split('December 18th')[0]
+        self.assertIn(GUITAR_PROSE.decode().strip().replace('\n\n', '\n'), source)
 
     def test_music_suppression_is_private_and_scene_scoped(self):
         scene = self.records[0x02000C81]
@@ -121,6 +144,10 @@ class ContentTests(unittest.TestCase):
         with wave.open(str(ROOT / 'Data/Sound/FX/fcNCR/courier-recording.wav')) as music:
             self.assertEqual((music.getnchannels(), music.getsampwidth(), music.getframerate()), (1, 2, 44100))
             self.assertAlmostEqual(music.getnframes() / music.getframerate(), 162.136667, places=4)
+            samples = array('h', music.readframes(music.getnframes()))
+            if sys.byteorder != 'little': samples.byteswap()
+            self.assertLess(max(abs(n) for n in samples) / 32768, 0.81)
+            self.assertGreater(sum(n * n for n in samples) / len(samples) / 32768**2, 0.01)
         manifest = json.loads((ROOT / 'config/content-assets.json').read_text())
         self.assertEqual(set(manifest['files']), set(RESOURCES))
         for name, expected in manifest['files'].items():

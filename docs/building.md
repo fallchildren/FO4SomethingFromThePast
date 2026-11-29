@@ -27,7 +27,8 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
 - `Data/Meshes/fcNCR` contains the three finished decal compatibility NIFs.
 - `Data/Sound/FX/fcNCR/courier-recording.wav` is the finished mono 44.1 kHz,
   16-bit PCM music. Playback uses a native music-holotape radio scene and
-  `SOMDialogue2D_Holotape`, not a Papyrus `PlaySound` or a narrated voice chain.
+  a private copy of `SOMDialogue2D_Holotape`, not a Papyrus `PlaySound` or a
+  narrated voice chain.
 - `diary/*.md` contains the text sources; changing one does not automatically
   edit the finished BOOK/TERM records.
 
@@ -74,10 +75,20 @@ part of `make package`:
   playback independently of our hunt's completion. `--update-audio` updates an
   existing tape's audio configuration without changing its saved identities.
 
-The recording uses local NOTE/SCEN/SNDR IDs `C80`/`C81`/`C82` and a private
-music-blocker MUSC at `C83`. The sound descriptor has zero extra attenuation,
-rather than inheriting the bugle's 12.78 dB reduction. The unchanged PCM peaks
-at approximately -1.6 dBFS; do not amplify it blindly and clip the transients.
+The recording uses local NOTE/SCEN/SNDR IDs `C80`/`C81`/`C82`, a private
+music-blocker MUSC at `C83`, and a private holotape output SOPM at `C84`.
+Both sound-descriptor and output-model attenuation are zero, removing the
+bugle's 12.78 dB and shared holotape output's 6.17 dB reductions only for this
+recording. The shared vanilla output and its effect chain remain untouched.
+
+The guitar playback master targets -16 LUFS with a -2 dBTP ceiling, rather than
+simply amplifying its near-full-scale transients into clipping. It measures
+approximately -16.25 LUFS / -1.99 dBTP. `config/content-assets.json` preserves the
+original export and unmastered mono hashes and the exact FFmpeg loudness filter.
+The original Ardour export is not modified. Authoring uses two-pass FFmpeg
+`loudnorm` (-16 LUFS, -2 dBTP, LRA 11), resampling back to 44.1 kHz and trimming
+only filter padding to retain the exact 162.136667-second duration. This is
+loudness mastering/peak limiting, not a baked lo-fi or holotape filter.
 The private MUSC follows vanilla `_PIPBOY_MUSIC_BLOCKER` (100 dB score ducking,
 0.3-second fade and a silent track). Scene start/end, an active-scene watchdog
 and player-load reconciliation manage only this owned music-stack entry; no

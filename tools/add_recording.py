@@ -17,7 +17,7 @@ WAV = 'Sound/FX/fcNCR/courier-recording.wav'
 def cstr(value): return value.encode('ascii') + b'\0'
 
 
-def configure_audio(tree, vanilla_music):
+def configure_audio(tree, vanilla_music, vanilla_output):
     """Own the music-stack entry; leave the PCM and shared vanilla forms intact."""
     base = len(tree.masters()) << 24
     scene = tree.find('SCEN', base | 0xC81)
@@ -30,6 +30,21 @@ def configure_audio(tree, vanilla_music):
     values = sound.get_payload('BNAM')
     if values is None or len(values) != 6: raise ValueError('Unexpected sound data')
     sound.set('BNAM', values[:4] + bytes(2))
+    # Keep vanilla's holotape effect chain, but remove its additional 6.17 dB
+    # attenuation only for this tape. Never override the shared output model.
+    output_id = base | 0xC84
+    existing_output = tree.find('SOPM', output_id)
+    if output_id in tree.used_ids() and (existing_output is None or existing_output.edid != 'fc_output_recording'):
+        raise ValueError('Recording output ID occupied by unrelated content')
+    output = W.Record('SOPM', output_id, vanilla_output.subrecords(), form_version=131)
+    output.set('EDID', cstr('fc_output_recording'))
+    output.set('VNAM', struct.pack('<h', 0))
+    if existing_output is None:
+        tree.add_record(output)
+    else:
+        existing_output.subs = output.subs
+    scene.set('DMAX', struct.pack('<I', output_id))
+    sound.set('ONAM', struct.pack('<I', output_id))
     # A plain attached Scene script handles OnBegin/OnEnd, not scene fragments.
     name = b'fcNCR_RecordingScene'
     scene.set('VMAD', struct.pack('<4H', 6, 2, 1, len(name)) + name + bytes(3))
@@ -47,19 +62,19 @@ def configure_audio(tree, vanilla_music):
 
 def update_audio(plugin, master):
     tree = esptree.load(plugin)
-    music = next(r for r in espread.walk(Path(master).read_bytes()) if r.fid == 0x498D6)
-    configure_audio(tree, music)
+    templates = {r.fid: r for r in espread.walk(Path(master).read_bytes()) if r.fid in (0x498D6, OUTPUT)}
+    configure_audio(tree, templates[0x498D6], templates[OUTPUT])
     tree.write(plugin)
-    print('Removed bugle attenuation; attached scene-owned music suppression')
+    print('Recording-owned zero-attenuation holotape output and scene-owned music suppression')
 
 
 def add(plugin, master):
     tree = esptree.load(plugin)
     base = len(tree.masters()) << 24
     note_id, scene_id, sound_id = (base | n for n in (0xC80, 0xC81, 0xC82))
-    if tree.used_ids() & {note_id, scene_id, sound_id, base | 0xC83}:
+    if tree.used_ids() & {note_id, scene_id, sound_id, base | 0xC83, base | 0xC84}:
         raise ValueError('Recording IDs already occupied; review rather than replace')
-    needed = {0x00123867, 0x001221CB, 0x00121AC3, 0x000498D6}
+    needed = {0x00123867, 0x001221CB, 0x00121AC3, 0x000498D6, OUTPUT}
     vanilla = {r.fid: r for r in espread.walk(Path(master).read_bytes()) if r.fid in needed}
     if set(vanilla) != needed: raise ValueError('Expected vanilla music-tape templates missing')
     note = W.Record('NOTE', note_id, vanilla[0x123867].subrecords(), form_version=131)
@@ -94,7 +109,7 @@ def add(plugin, master):
         child = W.Group(struct.pack('<I', PARENT), 10, 0, 0, [])
         quest_group.items.append(child)
     child.items.append(scene)
-    configure_audio(tree, vanilla[0x498D6])
+    configure_audio(tree, vanilla[0x498D6], vanilla[OUTPUT])
     tree.write(plugin)
     print('Added A Courier\'s Recording: NOTE C80 -> SCEN C81 -> SNDR C82')
     print('PCM music:', WAV, '; engine holotape distortion; no FUZ required')
