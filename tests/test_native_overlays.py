@@ -1,4 +1,5 @@
 """Consumer integration checks: missing-DLL guard and loose artwork boundary."""
+import hashlib
 import json
 import re
 import shutil
@@ -45,6 +46,56 @@ class NativeOverlaysTests(unittest.TestCase):
         manifest = verify(ROOT / 'Data')
         self.assertEqual(len(manifest['files']), 12)
         self.assertEqual(len(manifest['frameworkResources']), 2)
+
+    def test_visual_tuning_changes_only_requested_controls(self):
+        old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())
+        expected = json.loads(json.dumps(old))
+        expected['interiorLighting']['lights'][0]['color'] = [0, 0, 0]
+        expected['interiorLighting']['lights'][1]['color'] = [0, 0, 0]
+        expected['environmentLighting'].update(minGain=0.01, fallbackGain=0.01)
+        expected['layers'][1]['breath']['maxOpacity'] = 0.08
+        for index in (1, 2, 3): expected['layers'][index]['lighting'] = True
+        expected['layers'][2]['opacity'] = 0.7
+        expected['layers'][3]['opacity'] = 0.5
+        current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
+        self.assertEqual(current, expected)
+        # Do not reduce structure coverage or alter the optical/NV/rain path.
+        for layer in current['layers'][4:]: self.assertEqual(layer.get('opacity', 1), 1)
+        self.assertEqual(current['layers'][0], old['layers'][0])
+        self.assertEqual(current['motion'], old['motion'])
+        self.assertEqual(current['motionGroups'], old['motionGroups'])
+
+    def test_dark_scene_rig_is_dimmer_without_fading_structure(self):
+        old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())
+        current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
+        def dark_rig(definition):
+            rig = definition['interiorLighting']
+            rgb = [v * definition['environmentLighting']['minGain'] for v in rig['ambient']]
+            for light in rig['lights']:
+                direction = light['direction']
+                flat_ndl = max(0, direction[2] / sum(v*v for v in direction)**0.5)
+                rgb = [v + flat_ndl*c for v, c in zip(rgb, light['color'])]
+            return rgb
+        for before, after in zip(dark_rig(old), dark_rig(current)):
+            self.assertGreater(before, 0)
+            self.assertGreater(after, 0)
+            self.assertLess(after, before * 0.05)
+        self.assertEqual(current['environmentLighting']['fallbackGain'], 0.01)
+        self.assertEqual(current['environmentLighting']['maxGain'], 1)
+        # Film responds to illumination, but its alpha is not used as a night fade.
+        for layer in current['layers'][1:4]: self.assertTrue(layer['lighting'])
+
+    def test_grease_rebalance_preserves_original_colour_blocks(self):
+        data = (ROOT / 'Data/NativeOverlays/ranger-interior/glass-grime.dds').read_bytes()
+        self.assertEqual(len(data), 19661648)
+        self.assertEqual(data[84:88], b'DXT5')
+        # Frozen 1.1.0 header + every RGB half-block, including all mip levels.
+        self.assertEqual(hashlib.sha256(data[:128]).hexdigest(),
+                         'be6577b9f4d7f567fd00d8be3b5bbd79a882e08417745da2ab3a46b91c8b6c57')
+        colour = hashlib.sha256()
+        for offset in range(128, len(data), 16): colour.update(data[offset+8:offset+16])
+        self.assertEqual(colour.hexdigest(),
+                         '3b07f3fca85072004eb58e7ac5e4f993a6ee5911c253f642fc7e97ca63011fe1')
 
     def test_rejects_changed_or_extra_overlay_resources(self):
         with tempfile.TemporaryDirectory() as tmp:

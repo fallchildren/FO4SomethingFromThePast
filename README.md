@@ -72,8 +72,7 @@ it does not make redesigned locations compatible. Player-built objects can also
 cover the items. See the [installation guide](docs/installation.md).
 
 The armor workbench's **Decal** slot offers all 13 original choices, including
-**Decal None**, independently of paint, tint and lights. The approved installed
-V7/strong-motion overlay artwork, resolution and material settings are preserved.
+**Decal None**, independently of paint, tint and lights.
 
 ## Source and building
 

@@ -2,7 +2,7 @@
   "schema": 1,
   "frameworkVersion": "1.0.0",
   "definition": "NativeOverlays/ncr-visor/motion-lab.json",
-  "provenance": "Byte-identical snapshot of the user-approved installed overlay resources; no regenerated or older artwork.",
+  "provenance": "Approved 1.1.0 V7 frame DDS artwork retained byte-identically; glass-grime alpha rebalanced locally with every original colour block preserved. Definition uses a minimal ambient floor without fixed fill lights, subtler condensation and reduced glass wear. Visual playtest approval pending.",
   "files": {
     "F4SE/Plugins/NativeOverlays/nightvision_sources.txt": {
       "bytes": 4372,
@@ -13,8 +13,8 @@
       "sha256": "09cc58cfc0d733ba120dfac9b0dde7e3abdcd869b5968de245ca37f370ac13b8"
     },
     "NativeOverlays/ncr-visor/motion-lab.json": {
-      "bytes": 2715,
-      "sha256": "ff730ba86c6b2040e395a5528b709e6c84412897b2bf2f1e8bc9733ac6c24b95"
+      "bytes": 2816,
+      "sha256": "1b353f1ae787fa93bf952f9c1d560c266a8a2cce68fd7a346ca8e735a405395d"
     },
     "NativeOverlays/ranger-interior/brow-albedo.dds": {
       "bytes": 19661648,
@@ -30,7 +30,7 @@
     },
     "NativeOverlays/ranger-interior/glass-grime.dds": {
       "bytes": 19661648,
-      "sha256": "5db1fde97d2a3a66a8806fb85ed1fd729ea2ee243158ae98df35e8ad78ad3a68"
+      "sha256": "04ef2dd575b721ff9a692c916c065dc2f5c6274c2058621199c897c48bd49221"
     },
     "NativeOverlays/ranger-interior/helmet-material.dds": {
       "bytes": 4916048,

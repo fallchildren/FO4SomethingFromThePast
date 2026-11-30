@@ -1,0 +1,125 @@
+{
+  "name": "ncr-redux-hybrid-interior-v7-motion-strong-v1-glass-fx-v2",
+  "motion": {
+    "turnLag": 0.18,
+    "gain": 0.03,
+    "maxOffset": 0.022,
+    "rollGain": 0.024,
+    "maxRoll": 0.008,
+    "locomotionGain": 0.02,
+    "accelerationGain": 0.35,
+    "landingGain": 0.5
+  },
+  "motionGroups": {
+    "glass": {},
+    "helmet": {
+      "turnLag": 0.18,
+      "gain": 0.03,
+      "maxOffset": 0.014,
+      "rollGain": 0.02,
+      "maxRoll": 0.003,
+      "locomotionGain": 0.02,
+      "accelerationGain": 0.25,
+      "landingGain": 0.35
+    }
+  },
+  "interiorLighting": {
+    "ambient": [
+      0.58,
+      0.58,
+      0.58
+    ],
+    "lights": [
+      {
+        "direction": [
+          -0.5,
+          -0.72,
+          0.4
+        ],
+        "color": [
+          0.18,
+          0.16,
+          0.13
+        ]
+      },
+      {
+        "direction": [
+          0.55,
+          0.6,
+          0.45
+        ],
+        "color": [
+          0.08,
+          0.08,
+          0.09
+        ]
+      }
+    ]
+  },
+  "environmentLighting": {
+    "enabled": true,
+    "source": "actor",
+    "rawDark": 0,
+    "rawBright": 1000,
+    "minGain": 0.15,
+    "maxGain": 1,
+    "fallbackGain": 1,
+    "adaptation": 0.8
+  },
+  "layers": [
+    {
+      "texture": "../glass-fx/lens-mask.dds",
+      "scriptTint": true,
+      "anchor": "cover",
+      "depth": 0.65,
+      "motionGroup": "glass",
+      "glass": {
+        "tintStrength": 0.34,
+        "rainStrength": 1,
+        "refractionPixels": 8,
+        "dropletsMap": "../glass-fx/toadstorm-droplets.dds",
+        "rivuletsMap": "../glass-fx/toadstorm-rivulets.dds"
+      }
+    },
+    {
+      "texture": "../ranger-interior/glass-condensation.dds",
+      "breath": {
+        "enabled": true,
+        "maxOpacity": 0.12
+      },
+      "anchor": "cover",
+      "depth": 0.65,
+      "motionGroup": "glass"
+    },
+    {
+      "texture": "../ranger-interior/glass-grime.dds",
+      "anchor": "cover",
+      "depth": 0.65,
+      "motionGroup": "glass"
+    },
+    {
+      "texture": "../ranger-interior/glass-cracks.dds",
+      "anchor": "cover",
+      "depth": 0.65,
+      "motionGroup": "glass"
+    },
+    {
+      "texture": "../ranger-interior/interior-albedo.dds",
+      "normalMap": "../ranger-interior/mask-normal.dds",
+      "materialMap": "../ranger-interior/mask-material.dds",
+      "lighting": true,
+      "anchor": "cover",
+      "depth": 0.65,
+      "motionGroup": "glass"
+    },
+    {
+      "texture": "../ranger-interior/brow-albedo.dds",
+      "normalMap": "../ranger-interior/helmet-normal.dds",
+      "materialMap": "../ranger-interior/helmet-material.dds",
+      "lighting": true,
+      "anchor": "cover",
+      "depth": 0.4,
+      "motionGroup": "helmet"
+    }
+  ]
+}
