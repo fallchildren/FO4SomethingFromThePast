@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 from fo4tools import ba2
+from verify_decal_meshes import verify as verify_decal_mesh
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = ('Meshes/fcNCR/ReduxHelmetDecals.nif',
@@ -29,8 +30,11 @@ def verify(archive, script, scene_script):
     with tempfile.TemporaryDirectory() as tmp:
         ba2.extract_all(archive, tmp)
         for name, source in expected.items():
-            if (Path(tmp) / name).read_bytes() != source.read_bytes():
+            extracted = Path(tmp) / name
+            if extracted.read_bytes() != source.read_bytes():
                 raise ValueError('Archived payload differs from canonical input: ' + name)
+            if name.endswith('.nif'):
+                verify_decal_mesh(extracted)
     print('Verified Main BA2: exactly two PEX, three decal meshes and music; no NativeOverlays resources')
 
 

@@ -14,6 +14,7 @@ from fo4tools import ba2, esprefs, esptree, espwrite as W, nif
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from verify_archive import verify as verify_archive, RESOURCES
+from verify_decal_meshes import verify as verify_decal_mesh
 
 IGNORED = {0x020008B1: {'MOD2', 'KWDA', 'KSIZ', 'APPR'}, 0x02000800: {'MOD2', 'MOD3'}}
 GUITAR_PROSE = (b'Found a guitar in a house the raiders had been using. Left behind. Still had all six strings.\n\n'
@@ -82,7 +83,9 @@ class ContentTests(unittest.TestCase):
 
     def test_compatibility_mesh_structure_and_hidden_default(self):
         for suffix in ('', 'F', 'GO'):
-            mesh = nif.Nif(ROOT / f'Data/Meshes/fcNCR/ReduxHelmetDecals{suffix}.nif')
+            path = ROOT / f'Data/Meshes/fcNCR/ReduxHelmetDecals{suffix}.nif'
+            self.assertEqual(verify_decal_mesh(path), 3)
+            mesh = nif.Nif(path)
             try:
                 self.assertEqual(len(mesh.blocks), 13 if suffix == 'GO' else 28)
                 self.assertTrue(mesh.strs[-1].lower().endswith('decalhelmetoff.bgsm'))

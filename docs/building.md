@@ -58,7 +58,10 @@ Sound/FX/fcNCR/courier-recording.wav
 ```
 
 `tools/verify_archive.py` extracts and byte-compares all six entries, rejecting
-additional files. `tools/verify_overlays.py` checks the exact loose allowlist,
+additional files. It also uses `tools/verify_decal_meshes.py` to check typed
+shape/shader links, including each shader's texture-set target; successful NIF
+opening or matching geometry alone is not sufficient. `tools/verify_overlays.py`
+checks the exact loose allowlist,
 approved hashes, JSON references, and separately supplied framework maps. The
 final archive is integrity-tested with 7-Zip.
 

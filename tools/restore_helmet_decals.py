@@ -10,8 +10,22 @@ import struct
 import tempfile
 from pathlib import Path
 from fo4tools import ba2, espread, esptree, espwrite as W, nif
+from verify_decal_meshes import verify as verify_decal_mesh
 
 OFF = r'Materials\Armor\NVRL\DECALS\DecalHelmetOff.BGSM'
+
+
+def _relocate_decal_shader(raw, source_texture_set, target_texture_set, material_name):
+    # Audited FO4/BS130 layout: shader type, NiObjectNET, flags and UVs,
+    # then a typed texture-set reference. Never copy that source index blindly.
+    if len(raw) < 44 or struct.unpack_from('<Ii', raw, 8) != (0, -1):
+        raise ValueError('Unsupported decal shader extra-data/controller layout')
+    if struct.unpack_from('<I', raw, 40)[0] != source_texture_set:
+        raise ValueError('Unexpected source decal texture-set reference')
+    result = bytearray(raw)
+    struct.pack_into('<I', result, 4, material_name)
+    struct.pack_into('<I', result, 40, target_texture_set)
+    return bytes(result)
 
 
 def mesh_with_decal(redux_path, original_path, world=False):
@@ -25,11 +39,18 @@ def mesh_with_decal(redux_path, original_path, world=False):
     if len(blocks) != first or len(original.blocks) != first + count:
         raise ValueError('Unexpected source NIF layout; do not patch a different revision')
     added = [original.block_data(i) for i in range(source_first, source_first + count)]
+    imported_types = [t for t, _, _ in original.blocks[source_first:source_first + count]]
+    expected_types = (['BSTriShape', 'BSLightingShaderProperty', 'BSShaderTextureSet'] if world else
+                      ['BSSubIndexTriShape', 'BSSkin::Instance', 'BSSkin::BoneData',
+                       'BSLightingShaderProperty', 'BSShaderTextureSet'])
+    if imported_types != expected_types:
+        raise ValueError('Unexpected decal block types; do not relocate an unknown graph')
     strings = base.strs + ['Decal' if world else 'DECAL', OFF]
     # The imported surface is rigidly attached to HEAD, with unchanged geometry.
     added[0] = struct.pack('<I', len(base.strs)) + added[0][4:]
     shader = 1 if world else 3
-    added[shader] = added[shader][:4] + struct.pack('<I', len(base.strs) + 1) + added[shader][8:]
+    added[shader] = _relocate_decal_shader(added[shader], source_first + count - 1,
+                                         first + count - 1, len(base.strs) + 1)
     if not world:
         # Redux adjusts the skin bind transform. Keep the decal bounds, but use
         # the same HEAD bind transform as Redux's existing rigid visor.
@@ -132,6 +153,7 @@ def restore(plugin, enhanced_plugin, enhanced_ba2, redux_ba2, data):
             check = nif.Nif(dest)
             assert check.strs[-1] == OFF
             check.f.close()
+            verify_decal_mesh(dest)
     tree.write(plugin)
     print('Restored 13 decal options, 41 records and three Redux-preserving meshes')
 
