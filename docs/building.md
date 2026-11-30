@@ -32,10 +32,12 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
 - `diary/*.md` contains the text sources; changing one does not automatically
   edit the finished BOOK/TERM records.
 
-F4SE headers and fo4tools are pinned submodules. NativeOverlays is pinned to its
-public **1.0.0** source for `NativeOverlays.psc` declarations only; no framework
-binary or runtime is built or redistributed by this package. Generated Papyrus
-headers live under `build/headers/`.
+F4SE headers and fo4tools are pinned submodules. NativeOverlays is pinned for its
+unchanged **1.x** `NativeOverlays.psc` declarations and verification of the two
+framework-owned HQ rain maps. Those maps use the canonical shared paths and
+RGBA8_UNORM encoding; they are not copied into NCR. No framework binary or
+runtime is built or redistributed by this package. Generated Papyrus headers
+live under `build/headers/`.
 
 Make downloads the pinned Jezebel release and checks its published SHA-256.
 Override `JEZEBEL=/path/to/jezebel`, `HEADERS=...` or `FO4TOOLS_ROOT=...` explicitly

@@ -46,6 +46,16 @@ class NativeOverlaysTests(unittest.TestCase):
         manifest = verify(ROOT / 'Data')
         self.assertEqual(len(manifest['files']), 12)
         self.assertEqual(len(manifest['frameworkResources']), 2)
+        # HQ maps remain framework-owned at the canonical shared paths, never NCR assets.
+        self.assertEqual(set(manifest['frameworkResources']), {
+            'NativeOverlays/glass-fx/toadstorm-droplets.dds',
+            'NativeOverlays/glass-fx/toadstorm-rivulets.dds',
+        })
+        for name, resource in manifest['frameworkResources'].items():
+            self.assertEqual(resource['bytes'], 22369748)
+            self.assertFalse((ROOT / 'Data' / name).exists())
+            data = (ROOT / 'third_party/native-overlays/Data' / name).read_bytes()
+            self.assertEqual(data[84:88], b'\x00\x00\x00\x00')
 
     def test_visual_tuning_changes_only_requested_controls(self):
         old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())
