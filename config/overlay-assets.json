@@ -1,24 +1,36 @@
 {
   "schema": 1,
-  "frameworkVersion": "1.0.0",
+  "frameworkVersion": "2.0.0",
   "definition": "NativeOverlays/ncr-visor/motion-lab.json",
-  "provenance": "Approved 1.1.0 V7 frame DDS artwork retained byte-identically; glass-grime alpha rebalanced locally with every original colour block preserved. Definition uses a minimal ambient floor without fixed fill lights, subtler condensation and reduced glass wear. Visual playtest approval pending.",
+  "provenance": "Layered helmet interior with Fallout 4-style specular/smoothness materials, boundary anti-aliasing, local height shadows, weather-driven glass and authored environment reflection.",
   "files": {
     "F4SE/Plugins/NativeOverlays/nightvision_sources.txt": {
       "bytes": 4372,
       "sha256": "e03e318e6195a0ee6745b0a8495252141e29a0da89a2fa3753f20a2cac385efb"
     },
+    "F4SE/Plugins/NativeOverlays/steel-environment.dds": {
+      "bytes": 262276,
+      "sha256": "257a7c16e30671d5e11ac8ea91ad38805347dbaf738346c62ea13e4cd54e0deb"
+    },
+    "NativeOverlays/glass-fx/droplets.dds": {
+      "bytes": 22369748,
+      "sha256": "a77167651f67e8f0c9ba4536cd530c95d931103298974ebaa446be4b5755f4f3"
+    },
     "NativeOverlays/glass-fx/lens-mask.dds": {
       "bytes": 4916048,
       "sha256": "09cc58cfc0d733ba120dfac9b0dde7e3abdcd869b5968de245ca37f370ac13b8"
     },
+    "NativeOverlays/glass-fx/rivulets.dds": {
+      "bytes": 22369748,
+      "sha256": "ea8ead986a25a3033a53fe14d7638e9fd46b2d4b0ed8ca0b24676ba2d62dd520"
+    },
     "NativeOverlays/ncr-visor/motion-lab.json": {
-      "bytes": 2816,
-      "sha256": "1b353f1ae787fa93bf952f9c1d560c266a8a2cce68fd7a346ca8e735a405395d"
+      "bytes": 3336,
+      "sha256": "97caf0d423bc5d2115266c654ee031cad769cffb361379b09a8f26252a4207ab"
     },
     "NativeOverlays/ranger-interior/brow-albedo.dds": {
       "bytes": 19661648,
-      "sha256": "dc06489ad9905b3edbc881906503be92f213dc6caa0260735386a73b00cbd5bb"
+      "sha256": "78f47b9c5380eb0103555ad41fdbb814b2e9a16cd0ee27cb3f58e5766993bf17"
     },
     "NativeOverlays/ranger-interior/glass-condensation.dds": {
       "bytes": 19661648,
@@ -32,35 +44,26 @@
       "bytes": 19661648,
       "sha256": "04ef2dd575b721ff9a692c916c065dc2f5c6274c2058621199c897c48bd49221"
     },
-    "NativeOverlays/ranger-interior/helmet-material.dds": {
-      "bytes": 4916048,
-      "sha256": "149cf7a499ba83420d5a7199d2f31de6ad3323abb233365027b8bb801ca9fb4c"
+    "NativeOverlays/ranger-interior/helmet-material-height-v1.dds": {
+      "bytes": 39321668,
+      "sha256": "26c3d394026a165ce4097106458021f76ea0b35b8ed8bb54f1c480186a99c035"
     },
     "NativeOverlays/ranger-interior/helmet-normal.dds": {
       "bytes": 19661648,
-      "sha256": "9dfe839a83c9d68f029b3b39f5ca49507755287cfc2aeffe3e39f38230ae2717"
+      "sha256": "ab3af1243087971f5d09907a545f0bb5300b7beed8b926eac1fe03d10559c07a"
     },
     "NativeOverlays/ranger-interior/interior-albedo.dds": {
       "bytes": 19661648,
-      "sha256": "4478c1e8e3d7209d17b0ad4dc3c23226de0b28281a864384171afc77eb82d535"
+      "sha256": "015fc676329161c0a6df7fb2a3b9b1e4b71069d874ce34b114288abd073d7bc8"
     },
-    "NativeOverlays/ranger-interior/mask-material.dds": {
-      "bytes": 4916048,
-      "sha256": "d2eb10666cfedfc9b4eafd8fcc84a2a2705058eda03df028d115e15682879cbe"
+    "NativeOverlays/ranger-interior/mask-material-height-v1.dds": {
+      "bytes": 39321668,
+      "sha256": "5e60aa154308f03623cfad5a4da57cce6e5fc29243b59e6effe60267a18d427e"
     },
     "NativeOverlays/ranger-interior/mask-normal.dds": {
       "bytes": 19661648,
-      "sha256": "60bd8d94c261adb947fd9f545c040c39f981b29d62cf4ed6050938e9e3a26d2b"
+      "sha256": "4bb7b644916557f94c11ed4427190249fca2316e46ef394c580a1e04b273922d"
     }
   },
-  "frameworkResources": {
-    "NativeOverlays/glass-fx/toadstorm-droplets.dds": {
-      "bytes": 22369748,
-      "sha256": "a77167651f67e8f0c9ba4536cd530c95d931103298974ebaa446be4b5755f4f3"
-    },
-    "NativeOverlays/glass-fx/toadstorm-rivulets.dds": {
-      "bytes": 22369748,
-      "sha256": "ea8ead986a25a3033a53fe14d7638e9fd46b2d4b0ed8ca0b24676ba2d62dd520"
-    }
-  }
+  "frameworkResources": {}
 }

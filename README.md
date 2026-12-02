@@ -27,8 +27,8 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
    and `NVRH Enhanced.esp` before this mod.** They are required masters, so their
    archives load normally—no manual BA2 registration is needed.
 3. For the helmet-interior effects, install
-   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **1.x,
-   at least 1.0.0**, separately, with its matching F4SE and Address Library.
+   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **2.x,
+   at least 2.0.0**, separately, with its matching F4SE and Address Library.
    A missing or incompatible NativeOverlays DLL disables only the overlay
    integration, not the hunt, item placement, rewards or helmet gameplay.
 4. Install this release with your mod manager, or merge its top-level `Data/`
@@ -74,6 +74,9 @@ cover the items. See the [installation guide](docs/installation.md).
 The armor workbench's **Decal** slot offers all 13 original choices, including
 **Decal None**, independently of paint, tint and lights.
 
+For interior materials, reflections and current lighting limitations, see
+[helmet materials](docs/helmet-materials.md).
+
 ## Source and building
 
 See **[build and packaging](docs/building.md)** for the pinned dependencies,
@@ -87,4 +90,4 @@ verifies their approved hashes; no game installation is needed to build a releas
 - [JohnnyBlade](https://www.nexusmods.com/fallout4/users/2980268) — Ranger Helmet
   Enhanced, including the decal system.
 - The Tactical Night Vision, F4SE and CommonLibF4 teams.
-- NativeOverlays and Toadstorm for the native glass/rain framework resources.
+- Toadstorm for the glass/rain texture resources.

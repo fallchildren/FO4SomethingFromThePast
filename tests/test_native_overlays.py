@@ -28,12 +28,12 @@ class NativeOverlaysTests(unittest.TestCase):
         self.assertEqual(callers, 6)
         guard = next(f for f in functions if f.startswith('  (defn overlay_framework_available '))
         self.assertIn('(F4SE.GetPluginVersion "NativeOverlays")', guard)
-        self.assertIn('(>= version 16777216)', guard)
-        self.assertIn('(< version 33554432)', guard)
+        self.assertIn('(>= version 33554432)', guard)
+        self.assertIn('(< version 50331648)', guard)
         self.assertNotIn('(NativeOverlays.', guard)
         for version, accepted in [(-1, False), (0, False), (131072, False), (16777215, False),
-                                  (16777216, True), (33554431, True), (33554432, False)]:
-            self.assertEqual(16777216 <= version < 33554432, accepted)
+                                  (16777216, False), (33554431, False), (33554432, True), (50331647, True), (50331648, False)]:
+            self.assertEqual(33554432 <= version < 50331648, accepted)
 
     def test_only_public_api_is_used(self):
         source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
@@ -44,18 +44,14 @@ class NativeOverlaysTests(unittest.TestCase):
 
     def test_current_approved_loose_payload(self):
         manifest = verify(ROOT / 'Data')
-        self.assertEqual(len(manifest['files']), 12)
-        self.assertEqual(len(manifest['frameworkResources']), 2)
-        # HQ maps remain framework-owned at the canonical shared paths, never NCR assets.
-        self.assertEqual(set(manifest['frameworkResources']), {
-            'NativeOverlays/glass-fx/toadstorm-droplets.dds',
-            'NativeOverlays/glass-fx/toadstorm-rivulets.dds',
-        })
-        for name, resource in manifest['frameworkResources'].items():
-            self.assertEqual(resource['bytes'], 22369748)
-            self.assertFalse((ROOT / 'Data' / name).exists())
-            data = (ROOT / 'third_party/native-overlays/Data' / name).read_bytes()
-            self.assertEqual(data[84:88], b'\x00\x00\x00\x00')
+        self.assertEqual(len(manifest['files']), 15)
+        self.assertEqual(manifest['frameworkVersion'], '2.0.0')
+        self.assertEqual(manifest['frameworkResources'], {})
+        for name in ('droplets', 'rivulets'):
+            self.assertIn(f'NativeOverlays/glass-fx/{name}.dds', manifest['files'])
+        self.assertIn('F4SE/Plugins/NativeOverlays/steel-environment.dds', manifest['files'])
+        for part in ('helmet', 'mask'):
+            self.assertIn(f'NativeOverlays/ranger-interior/{part}-material-height-v1.dds', manifest['files'])
 
     def test_visual_tuning_changes_only_requested_controls(self):
         old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())
@@ -67,11 +63,22 @@ class NativeOverlaysTests(unittest.TestCase):
         for index in (1, 2, 3): expected['layers'][index]['lighting'] = True
         expected['layers'][2]['opacity'] = 0.7
         expected['layers'][3]['opacity'] = 0.5
+        expected['name'] = 'ncr-ranger-interior'
+        expected['interiorLighting']['ambient'] = [0, 0, 0]
+        expected['projection'] = {'referenceHorizontalFov': 80.0}
+        expected['layers'][0]['glass'].update(dropletsMap='../glass-fx/droplets.dds', rivuletsMap='../glass-fx/rivulets.dds')
+        for index, part, width, height in ((4, 'mask', 0.34488007241750246, 0.19399503794897302),
+                                          (5, 'helmet', 0.3470716778153075, 0.19522780447624788)):
+            expected['layers'][index]['materialMap'] = f'../ranger-interior/{part}-material-height-v1.dds'
+            expected['layers'][index]['directionalVisibility'] = {
+                'encoding': 'height-atlas-v1', 'sourceSizeMetres': [width, height],
+                'heightRangeMetres': 0.06, 'traceDistanceMetres': 0.032}
         current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
         self.assertEqual(current, expected)
         # Do not reduce structure coverage or alter the optical/NV/rain path.
         for layer in current['layers'][4:]: self.assertEqual(layer.get('opacity', 1), 1)
-        self.assertEqual(current['layers'][0], old['layers'][0])
+        self.assertEqual(current['layers'][0]['glass']['refractionPixels'], old['layers'][0]['glass']['refractionPixels'])
+        self.assertEqual(current['layers'][0]['texture'], old['layers'][0]['texture'])
         self.assertEqual(current['motion'], old['motion'])
         self.assertEqual(current['motionGroups'], old['motionGroups'])
 
@@ -88,7 +95,7 @@ class NativeOverlaysTests(unittest.TestCase):
             return rgb
         for before, after in zip(dark_rig(old), dark_rig(current)):
             self.assertGreater(before, 0)
-            self.assertGreater(after, 0)
+            self.assertEqual(after, 0)
             self.assertLess(after, before * 0.05)
         self.assertEqual(current['environmentLighting']['fallbackGain'], 0.01)
         self.assertEqual(current['environmentLighting']['maxGain'], 1)

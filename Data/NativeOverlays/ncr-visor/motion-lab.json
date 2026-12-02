@@ -1,5 +1,5 @@
 {
-  "name": "ncr-redux-hybrid-interior-v7-motion-strong-v1-glass-fx-v2",
+  "name": "ncr-ranger-interior",
   "motion": {
     "turnLag": 0.18,
     "gain": 0.03,
@@ -25,9 +25,9 @@
   },
   "interiorLighting": {
     "ambient": [
-      0.58,
-      0.58,
-      0.58
+      0,
+      0,
+      0
     ],
     "lights": [
       {
@@ -77,8 +77,8 @@
         "tintStrength": 0.34,
         "rainStrength": 1,
         "refractionPixels": 8,
-        "dropletsMap": "../glass-fx/toadstorm-droplets.dds",
-        "rivuletsMap": "../glass-fx/toadstorm-rivulets.dds"
+        "dropletsMap": "../glass-fx/droplets.dds",
+        "rivuletsMap": "../glass-fx/rivulets.dds"
       }
     },
     {
@@ -111,20 +111,41 @@
     {
       "texture": "../ranger-interior/interior-albedo.dds",
       "normalMap": "../ranger-interior/mask-normal.dds",
-      "materialMap": "../ranger-interior/mask-material.dds",
+      "materialMap": "../ranger-interior/mask-material-height-v1.dds",
       "lighting": true,
       "anchor": "cover",
       "depth": 0.65,
-      "motionGroup": "glass"
+      "motionGroup": "glass",
+      "directionalVisibility": {
+        "encoding": "height-atlas-v1",
+        "sourceSizeMetres": [
+          0.34488007241750246,
+          0.19399503794897302
+        ],
+        "heightRangeMetres": 0.06,
+        "traceDistanceMetres": 0.032
+      }
     },
     {
       "texture": "../ranger-interior/brow-albedo.dds",
       "normalMap": "../ranger-interior/helmet-normal.dds",
-      "materialMap": "../ranger-interior/helmet-material.dds",
+      "materialMap": "../ranger-interior/helmet-material-height-v1.dds",
       "lighting": true,
       "anchor": "cover",
       "depth": 0.4,
-      "motionGroup": "helmet"
+      "motionGroup": "helmet",
+      "directionalVisibility": {
+        "encoding": "height-atlas-v1",
+        "sourceSizeMetres": [
+          0.3470716778153075,
+          0.19522780447624788
+        ],
+        "heightRangeMetres": 0.06,
+        "traceDistanceMetres": 0.032
+      }
     }
-  ]
+  ],
+  "projection": {
+    "referenceHorizontalFov": 80.0
+  }
 }

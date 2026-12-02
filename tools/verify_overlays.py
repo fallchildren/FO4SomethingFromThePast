@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'config/overlay-assets.json'
 FRAMEWORK = ROOT / 'third_party/native-overlays/Data'
 NV_SOURCES = 'F4SE/Plugins/NativeOverlays/nightvision_sources.txt'
+ENVIRONMENT = 'F4SE/Plugins/NativeOverlays/steel-environment.dds'
 
 
 def verify(data, manifest_path=MANIFEST, framework=FRAMEWORK):
@@ -26,7 +27,7 @@ def verify(data, manifest_path=MANIFEST, framework=FRAMEWORK):
         source = (data if name in files else Path(framework)) / name
         content = source.read_bytes()
         if len(content) != expected['bytes'] or hashlib.sha256(content).hexdigest() != expected['sha256']:
-            raise ValueError('Installed-approved asset changed: ' + name)
+            raise ValueError('Manifest asset changed: ' + name)
         if name in external and (data / name).exists():
             raise ValueError('Framework runtime resource must not be bundled: ' + name)
     actual = {p.relative_to(data).as_posix() for base in ('NativeOverlays', 'F4SE')
@@ -44,9 +45,9 @@ def verify(data, manifest_path=MANIFEST, framework=FRAMEWORK):
                     if name not in files and name not in external:
                         raise ValueError('Unshipped/unprovided overlay resource: ' + name)
                     referenced.add(name)
-    if referenced != (set(files) - {manifest['definition'], NV_SOURCES}) | set(external):
+    if referenced != (set(files) - {manifest['definition'], NV_SOURCES, ENVIRONMENT}) | set(external):
         raise ValueError('Unused or missing declared artwork')
-    print(f'Verified {len(files)} loose NCR files; {len(external)} rain maps supplied only by NativeOverlays')
+    print(f'Verified {len(files)} loose NCR files; {len(external)} resources supplied by NativeOverlays')
     return manifest
 
 

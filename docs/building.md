@@ -8,7 +8,7 @@ editor, a native compiler, or an audio encoder.
 make                          # tests, compile, verify and package
 make pex                      # compile quest and recording-scene PSL
 make test                     # source/asset/plugin/archive regressions
-make package VERSION=1.1.0-rc1 # explicit playtest candidate; no tag created
+make package VERSION=1.2.0-rc1  # explicit candidate; no tag created
 make version                  # Git-derived version
 ```
 
@@ -22,8 +22,7 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
 - `scripts/fcNCR_RecordingScene.psl` scopes background-score suppression to the
   tape's native scene, releasing it on stop/end and reconciling it after loading.
 - `Data/NativeOverlays` and the NCR NV identity list are loose runtime inputs.
-  `config/overlay-assets.json` freezes their hashes against the approved installed
-  artwork and identifies the two maps supplied by the framework instead.
+  `config/overlay-assets.json` records their exact sizes and SHA-256 hashes.
 - `Data/Meshes/fcNCR` contains the three finished decal compatibility NIFs.
 - `Data/Sound/FX/fcNCR/courier-recording.wav` is the finished mono 44.1 kHz,
   16-bit PCM music. Playback uses a native music-holotape radio scene and
@@ -32,11 +31,9 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
 - `diary/*.md` contains the text sources; changing one does not automatically
   edit the finished BOOK/TERM records.
 
-F4SE headers and fo4tools are pinned submodules. NativeOverlays is pinned for its
-unchanged **1.x** `NativeOverlays.psc` declarations and verification of the two
-framework-owned HQ rain maps. Those maps use the canonical shared paths and
-RGBA8_UNORM encoding; they are not copied into NCR. No framework binary or
-runtime is built or redistributed by this package. Generated Papyrus headers
+F4SE headers and fo4tools are pinned submodules. NCR requires the
+**2.x** `NativeOverlays.psc` declarations with material ABI3. No framework
+binary or runtime is built or redistributed by this package. Generated Papyrus headers
 live under `build/headers/`.
 
 Make downloads the pinned Jezebel release and checks its published SHA-256.
