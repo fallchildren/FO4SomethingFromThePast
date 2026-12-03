@@ -10,6 +10,10 @@ on:
         description: 'Test version (blank = 1.1.0-test.<run number>)'
         required: false
         type: string
+      changelog:
+        description: 'Release notes for a manual branch upload (required when uploading)'
+        required: false
+        type: string
       upload_to_nexus:
         description: 'Upload a new file version to Nexus (does not publish the mod page)'
         required: true
@@ -28,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      changelog: ${{ steps.changelog.outputs.changelog }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -57,6 +62,13 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare Nexus changelog
+        id: changelog
+        env:
+          INPUT_CHANGELOG: ${{ inputs.changelog }}
+          REQUIRE_CHANGELOG: ${{ inputs.upload_to_nexus }}
+        run: python3 tools/release_changelog.py
 
       - name: Build and verify release package
         env:
@@ -99,6 +111,7 @@ jobs:
           mod_id: '4943507469474'
           filename: dist/somethingfromthepast-${{ needs.build.outputs.version }}.7z
           version: ${{ needs.build.outputs.version }}
+          changelog: ${{ needs.build.outputs.changelog }}
           display_name: Something from the Past
           category: main
           archive_existing_version: false

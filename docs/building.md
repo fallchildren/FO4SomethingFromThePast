@@ -142,3 +142,21 @@ real upload, not a dry run. Tag pushes upload/update the existing Nexus file and
 primary download. The secret is `NEXUSMODS_API_KEY`; no push or upload is needed
 for a local candidate. Source and public documentation remain in the repository,
 not in the runtime download.
+
+### Nexus changelog from tag text
+
+Release workflows require an **annotated tag with nonempty release notes**.
+The entire annotation becomes the Nexus changelog for that version; commit
+messages, tagger details and cryptographic signatures are not included. Line
+breaks are preserved. Write user-facing notes, not an internal development log.
+
+After committing the release state, use `git tag -a 1.2.0` and write the notes in
+the editor (or use `-F <notes-file>`). Do the same in the framework repository
+for its `2.0.0` tag, with framework-specific notes. Creating local tags does not
+upload anything; pushing them triggers their respective release workflows.
+
+For a manual run from a branch, supply the `changelog` input when selecting
+`upload_to_nexus`. A build-only run may leave it blank. A manual run on a tag
+uses that tag's annotation, not a manual override. Missing release notes fail
+before upload rather than silently publishing the underlying commit message.
+The changelog is separate from the uploaded file's `description` field.
