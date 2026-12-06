@@ -2,7 +2,7 @@
   "schema": 1,
   "frameworkVersion": "2.0.0",
   "definition": "NativeOverlays/ncr-visor/motion-lab.json",
-  "provenance": "Layered helmet interior with Fallout 4-style specular/smoothness materials, boundary anti-aliasing, local height shadows, weather-driven glass and authored environment reflection.",
+  "provenance": "Layered helmet interior with Fallout 4-style specular/smoothness materials, boundary anti-aliasing, local height shadows, weather-driven glass, authored environment reflection and opt-in NV interior illumination (development prototype).",
   "files": {
     "F4SE/Plugins/NativeOverlays/nightvision_sources.txt": {
       "bytes": 4372,
@@ -25,8 +25,8 @@
       "sha256": "ea8ead986a25a3033a53fe14d7638e9fd46b2d4b0ed8ca0b24676ba2d62dd520"
     },
     "NativeOverlays/ncr-visor/motion-lab.json": {
-      "bytes": 3336,
-      "sha256": "97caf0d423bc5d2115266c654ee031cad769cffb361379b09a8f26252a4207ab"
+      "bytes": 4248,
+      "sha256": "3ac8fdb3d3b84311eea4cb22b358bfed90d5ada61b6331569205e1e527fc2679"
     },
     "NativeOverlays/ranger-interior/brow-albedo.dds": {
       "bytes": 19661648,
@@ -63,6 +63,14 @@
     "NativeOverlays/ranger-interior/mask-normal.dds": {
       "bytes": 19661648,
       "sha256": "4bb7b644916557f94c11ed4427190249fca2316e46ef394c580a1e04b273922d"
+    },
+    "NativeOverlays/ranger-interior/visor-blood-stamps-wet.dds": {
+      "bytes": 1572992,
+      "sha256": "e6bdf60fa645e70f44f298dd53329bd49095f51495d7b2cb5c4799b184530201"
+    },
+    "NativeOverlays/ranger-interior/visor-blood-stamps.dds": {
+      "bytes": 1572992,
+      "sha256": "a40618d16a9cc9534581978b480cabce4514fde4249ade6e60e1dc01a6799c47"
     }
   },
   "frameworkResources": {}

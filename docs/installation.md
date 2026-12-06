@@ -48,6 +48,26 @@ have no startup quests requiring a scripted shutdown. Their installed versions
 should match the audited inputs documented in `config/asset-masters.json` in
 source; patches that re-enable the original recipes/reference can conflict.
 
+## NV appearance and visibility (development build)
+
+The visor definition selects `nightVisionTone: "reference"`; the approved NV
+balance is part of the preset, not a required `material-debug.json` tweak. Leave
+that developer override absent for normal use. Existing illumination strength is
+unchanged. The revised optional rim halo uses a separate optical bright pass.
+These extensions require the matching newer framework build, not the published
+2.0.0 DLL; release dependency requirements will be updated before publication.
+
+The newer framework also enforces the definition's first-/third-person policy
+at the native draw boundary, so first-person-only artwork does not wait for a
+Papyrus event or fade to disappear in third person or camera-transition states.
+Returning to an allowed camera fades the visor in over 200 ms on native frame
+time. Papyrus keeps the worn instance ready in third person and no longer sends
+camera-driven opacity requests; it clears old camera registrations on load.
+Equipment/menu events still refresh state and schedule a one-shot 150 ms settling
+recheck. Equipment ownership, menu policy, equipment-driven fades and the slow
+recovery poll remain in Papyrus. Use matching DLL and quest PEX: installing this
+PEX over the published 2.0.0 renderer would leave camera policy unenforced.
+
 ## Upgrading
 
 1. Back up your save and the previous version.

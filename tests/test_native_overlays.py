@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from verify_overlays import verify, MANIFEST
 from verify_archive import verify as verify_archive
 from fo4tools import ba2
+from make_visor_blood import dds_from_rgba
 
 
 class NativeOverlaysTests(unittest.TestCase):
@@ -44,7 +46,9 @@ class NativeOverlaysTests(unittest.TestCase):
 
     def test_current_approved_loose_payload(self):
         manifest = verify(ROOT / 'Data')
-        self.assertEqual(len(manifest['files']), 15)
+        self.assertEqual(len(manifest['files']), 17)
+        self.assertIn('NativeOverlays/ranger-interior/visor-blood-stamps.dds', manifest['files'])
+        self.assertNotIn('NativeOverlays/ranger-interior/blood-flow.dds', manifest['files'])
         self.assertEqual(manifest['frameworkVersion'], '2.0.0')
         self.assertEqual(manifest['frameworkResources'], {})
         for name in ('droplets', 'rivulets'):
@@ -52,6 +56,43 @@ class NativeOverlaysTests(unittest.TestCase):
         self.assertIn('F4SE/Plugins/NativeOverlays/steel-environment.dds', manifest['files'])
         for part in ('helmet', 'mask'):
             self.assertIn(f'NativeOverlays/ranger-interior/{part}-material-height-v1.dds', manifest['files'])
+
+    def test_blood_stamp_atlas_has_four_shapes_and_downstream_space(self):
+        data = (ROOT / 'Data/NativeOverlays/ranger-interior/visor-blood-stamps.dds').read_bytes()
+        height, width = struct.unpack_from('<II', data, 12)
+        self.assertEqual((width, height), (512, 768))
+        alpha = data[131::4]
+        shapes = []
+        for index in range(4):
+            x, y = index % 2 * 256, index // 2 * 384
+            cell = bytes(alpha[(y + row) * width + x + col] for row in range(384) for col in range(256))
+            self.assertGreater(max(cell[:256 * 256]), 0)
+            self.assertEqual(max(cell[256 * 256:]), 0)
+            shapes.append(cell)
+        self.assertEqual(len(set(shapes)), 4)
+
+    def test_blood_wet_region_is_soft_bounded_linear_data(self):
+        data = (ROOT / 'Data/NativeOverlays/ranger-interior/visor-blood-stamps-wet.dds').read_bytes()
+        height, width = struct.unpack_from('<II', data, 12)
+        self.assertEqual((width, height), (512, 768))
+        red = data[130::4]
+        self.assertEqual(red, data[128::4])
+        self.assertEqual(red, data[129::4])
+        self.assertEqual(set(data[131::4]), {255})
+        area = sum(v > 25 for v in red) / len(red)
+        self.assertGreater(area, .1)
+        # Dense local support is bounded by the small native stamp rectangle.
+        self.assertLess(area, .99)
+        self.assertTrue(any(0 < v < 255 for v in red))
+        # Aiming-area placement is enforced by native stamp geometry, not baked here.
+
+    def test_blood_dds_writer_preserves_top_down_rows_and_red_channel(self):
+        class Pixels:
+            size = (1, 2)
+            def tobytes(self):
+                return bytes((255, 0, 0, 255, 0, 0, 255, 128))
+        data = dds_from_rgba(Pixels())
+        self.assertEqual(data[128:], bytes((0, 0, 255, 255, 255, 0, 0, 128)))
 
     def test_visual_tuning_changes_only_requested_controls(self):
         old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())
@@ -61,26 +102,50 @@ class NativeOverlaysTests(unittest.TestCase):
         expected['environmentLighting'].update(minGain=0.01, fallbackGain=0.01)
         expected['layers'][1]['breath']['maxOpacity'] = 0.08
         for index in (1, 2, 3): expected['layers'][index]['lighting'] = True
+        expected['layers'].insert(4, {
+            'texture': '../ranger-interior/visor-blood-stamps.dds',
+            'opacity': 1.0, 'anchor': 'cover',
+            'depth': 0.9, 'motionGroup': 'glass',
+            'blood': {'maxOpacity': 0.7, 'threshold': 0.04, 'flow': True, 'flowSpeed': 0.45,
+                      'flowMap': '../glass-fx/rivulets.dds', 'flowMask': '../ranger-interior/visor-blood-stamps-wet.dds', 'impactStamps': True, 'color': [0.3, 0.008, 0.01]}})
         expected['layers'][2]['opacity'] = 0.7
         expected['layers'][3]['opacity'] = 0.5
         expected['name'] = 'ncr-ranger-interior'
+        expected['nightVisionTone'] = 'reference'
         expected['interiorLighting']['ambient'] = [0, 0, 0]
         expected['projection'] = {'referenceHorizontalFov': 80.0}
         expected['layers'][0]['glass'].update(dropletsMap='../glass-fx/droplets.dds', rivuletsMap='../glass-fx/rivulets.dds')
-        for index, part, width, height in ((4, 'mask', 0.34488007241750246, 0.19399503794897302),
-                                          (5, 'helmet', 0.3470716778153075, 0.19522780447624788)):
+        expected['layers'][0]['nightVisionHalation'] = {'strength': 0.25, 'radius': 0.018, 'threshold': 0.2, 'knee': 0.06}
+        for index, part, width, height in ((5, 'mask', 0.34488007241750246, 0.19399503794897302),
+                                          (6, 'helmet', 0.3470716778153075, 0.19522780447624788)):
             expected['layers'][index]['materialMap'] = f'../ranger-interior/{part}-material-height-v1.dds'
+            expected['layers'][index]['nightVisionGlow'] = {'strength': 1.1, 'radius': 0.5, 'specular': 0.02}
             expected['layers'][index]['directionalVisibility'] = {
                 'encoding': 'height-atlas-v1', 'sourceSizeMetres': [width, height],
                 'heightRangeMetres': 0.06, 'traceDistanceMetres': 0.032}
         current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
         self.assertEqual(current, expected)
-        # Do not reduce structure coverage or alter the optical/NV/rain path.
-        for layer in current['layers'][4:]: self.assertEqual(layer.get('opacity', 1), 1)
+        # Do not reduce structure coverage, change grading or alter existing rain optics.
+        for layer in current['layers'][5:]: self.assertEqual(layer.get('opacity', 1), 1)
         self.assertEqual(current['layers'][0]['glass']['refractionPixels'], old['layers'][0]['glass']['refractionPixels'])
         self.assertEqual(current['layers'][0]['texture'], old['layers'][0]['texture'])
         self.assertEqual(current['motion'], old['motion'])
         self.assertEqual(current['motionGroups'], old['motionGroups'])
+
+    def test_overlay_transition_settle_is_event_driven(self):
+        source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
+        self.assertIn('(def Int TIMER_OVERLAY_SETTLE 4 :const true)', source)
+        self.assertIn('(when (= aiTimerID TIMER_OVERLAY_SETTLE)\n      (refresh_overlay))', source)
+        self.assertGreaterEqual(source.count('(StartTimer 0.15 TIMER_OVERLAY_SETTLE)'), 4)
+        self.assertIn('(UnregisterForCameraState)', source)
+        self.assertNotIn('(RegisterForCameraState)', source)
+        self.assertNotIn('Game.GetCameraState', source)
+        self.assertIn('[Bool wanted (and worn (not (overlay_menu_blocked)))]', source)
+        camera_handler = source.split('(defevent OnPlayerCameraState', 1)[1].split(';;', 1)[0]
+        self.assertNotIn('refresh_overlay', camera_handler)
+        self.assertNotIn('FadeInstanceOpacity', camera_handler)
+        self.assertIn('(when overlay_refresh_again\n        (StartTimer 0.15 TIMER_OVERLAY_SETTLE))', source)
+        self.assertIn('(StartTimer 30.0 TIMER_OVERLAY)', source)
 
     def test_dark_scene_rig_is_dimmer_without_fading_structure(self):
         old = json.loads((ROOT / 'tests/fixtures/overlay-1.1.0.json').read_text())

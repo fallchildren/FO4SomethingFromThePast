@@ -57,6 +57,8 @@
   ;; is complete and stops entirely when every letter is found, which would leave
   ;; the overlay never updating.
   (def Int TIMER_OVERLAY 3 :const true)
+  ;; One-shot settle after policy events; never a continuous fast poll.
+  (def Int TIMER_OVERLAY_SETTLE 4 :const true)
   (def Int TIMER_SCENE 2 :const true)
 
   ;; NATICK_LOOSE_RUNTIME: keep pilot-era field names to adopt saved references.
@@ -700,7 +702,9 @@
     (refresh)
     (set! overlay_refresh_busy false)
     (set! overlay_refresh_again false)
-    (RegisterForCameraState)
+    ;; Native code owns camera gating and its return fade. Clear registrations
+    ;; persisted by older saves instead of duplicating that policy in the VM.
+    (UnregisterForCameraState)
     (RegisterForMenuOpenCloseEvent "PipboyMenu")
     (RegisterForMenuOpenCloseEvent "DialogueMenu")
     (RegisterForMenuOpenCloseEvent "TerminalMenu")
@@ -727,6 +731,8 @@
     (when (= aiTimerID TIMER_OVERLAY)
       (refresh_overlay)
       (StartTimer 30.0 TIMER_OVERLAY))
+    (when (= aiTimerID TIMER_OVERLAY_SETTLE)
+      (refresh_overlay))
     (when (= aiTimerID TIMER_POLL)
       (poll)
       (unless (IsCompleted)
@@ -748,21 +754,26 @@
     :unregister false
     :event OnItemEquipped
     [sender base_item item_ref]
-    (refresh_overlay))
+    (refresh_overlay)
+    (StartTimer 0.15 TIMER_OVERLAY_SETTLE))
 
   (defremote on_overlay_unequipped
     :from (Game.GetPlayer)
     :unregister false
     :event OnItemUnequipped
     [sender base_item item_ref]
-    (refresh_overlay))
+    (refresh_overlay)
+    (StartTimer 0.15 TIMER_OVERLAY_SETTLE))
 
+  ;; Compatibility sink for events queued/registered by an older saved script.
+  ;; No opacity requests from camera events: the native transition owns them.
   (defevent OnPlayerCameraState [oldState newState]
-    (refresh_overlay))
+    None)
 
   ;; Examine close also reconciles changed visor OMODs without reloading art.
   (defevent OnMenuOpenCloseEvent [asMenuName abOpening]
-    (refresh_overlay))
+    (refresh_overlay)
+    (StartTimer 0.15 TIMER_OVERLAY_SETTLE))
 
   ;; Reconcile loose placement after location changes and notice arriving in Natick.
   ;; Existing references are never moved/restocked by this reconciliation.
@@ -799,10 +810,10 @@
   ;; ---------------------------------------------------------------------------
   ;; Helmet visor overlay (NativeOverlays)
   ;;
-  ;; The overlay is drawn by the native-overlays F4SE plugin and driven entirely
-  ;; from here: the plugin has no item binding of its own. That keeps "is the
-  ;; helmet worn, which colour, which camera" next to the quest that already
-  ;; knows about the helmet.
+  ;; Papyrus owns item binding, colour and instance lifetime. The native plugin
+  ;; owns camera gating, camera-return fading and every per-frame effect. The
+  ;; worn helmet instance remains ready in third person; no camera VM callback
+  ;; is needed before it can return.
   ;;
   ;; Colour comes from the visor-colour OMOD installed on the worn helmet.
   ;; GetWornItemMods reports the OMODs actually applied, including the object
@@ -842,10 +853,6 @@
         (UI.IsMenuOpen "WorkshopMenu")
         (UI.IsMenuOpen "ExamineMenu")
         (UI.IsMenuOpen "ScopeMenu")))
-
-  (defn overlay_is_first_person [] Bool
-    ;; Camera state 0 is first person; same test the old Overlays framework used.
-    (= (Game.GetCameraState) 0))
 
   ;; Is the helmet worn?
   ;;
@@ -932,7 +939,8 @@
 
   ;; Startup and the independent overlay timer set fade targets. Native code
   ;; interpolates per frame; repeated targets do not restart transitions.
-  ;; Camera/equip changes reuse the loaded definition rather than reloading it.
+  ;; Equipment/menu changes reuse the definition; camera changes do not touch
+  ;; the instance's requested opacity or trigger equipment rescans.
   (defn refresh_overlay [] None
     (set! overlay_refresh_again true)
     (unless overlay_refresh_busy
@@ -940,18 +948,21 @@
       (while overlay_refresh_again
         (set! overlay_refresh_again false)
         (refresh_overlay_once))
-      (set! overlay_refresh_busy false)))
+      (set! overlay_refresh_busy false)
+      ;; A stack may set 'again' after the final loop test while busy was still
+      ;; true. Close that lost-wakeup window without recursive refresh calls.
+      (when overlay_refresh_again
+        (StartTimer 0.15 TIMER_OVERLAY_SETTLE))))
 
   (defn refresh_overlay_once [] None
     (when (overlay_framework_available)
     (let [[Bool worn (overlay_helmet_worn)]
-          [Bool first (overlay_is_first_person)]
-          [Bool wanted (and worn first (not (overlay_menu_blocked)))]]
+          [Bool wanted (and worn (not (overlay_menu_blocked)))]]
       ;; Log every evaluation, not just the first. A guard here meant a single
       ;; early failure left no evidence anywhere, and "did it run at all" could
       ;; not be answered from the log. refresh_overlay is driven by state
       ;; changes and the poll timer, so the volume is trivial.
-      (set! overlay_arg_msg (str "refresh: worn=" worn " first=" first " wanted=" wanted))
+      (set! overlay_arg_msg (str "refresh: worn=" worn " wanted=" wanted " (camera managed natively)"))
       (overlay_log_msg)
       ;; Owned handles are invalidated natively before loading a save. Validate
       ;; the saved integer rather than assuming it still names a live instance.

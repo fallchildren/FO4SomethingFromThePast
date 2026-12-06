@@ -38,6 +38,7 @@ def verify(data, manifest_path=MANIFEST, framework=FRAMEWORK):
     referenced = set()
     for layer in definition['layers']:
         for mapping, keys in ((layer, ('texture', 'normalMap', 'materialMap')),
+                              (layer.get('blood', {}), ('flowMap', 'flowMask')),
                               (layer.get('glass', {}), ('dropletsMap', 'rivuletsMap'))):
             for key in keys:
                 if mapping.get(key):

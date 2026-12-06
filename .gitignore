@@ -1,4 +1,5 @@
 build/
+/Data/ShaderCache/
 __pycache__/
 *.pyc
 
