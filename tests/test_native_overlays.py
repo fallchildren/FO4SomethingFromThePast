@@ -41,7 +41,9 @@ class NativeOverlaysTests(unittest.TestCase):
         source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
         api = (ROOT / 'third_party/native-overlays/scripts/Source/NativeOverlays.psc').read_text()
         exported = set(re.findall(r'\bFunction\s+(\w+)\s*\(', api, re.I))
-        self.assertEqual(len(exported), 28)
+        # 3.0 adds the three declarative-intent entry points; the count is pinned so
+        # an accidental export cannot slip in unnoticed.
+        self.assertEqual(len(exported), 31)
         self.assertLessEqual(set(re.findall(r'\(NativeOverlays\.(\w+)', source)), exported)
 
     def test_current_approved_loose_payload(self):
