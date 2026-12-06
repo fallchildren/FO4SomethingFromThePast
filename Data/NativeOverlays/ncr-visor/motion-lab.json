@@ -67,6 +67,24 @@
     "fallbackGain": 0.01,
     "adaptation": 0.8
   },
+  "trigger": {
+    "showWhen": ["camera:firstPerson"],
+    "hideWhen": [
+      "menu:PipboyMenu",
+      "menu:DialogueMenu",
+      "menu:TerminalMenu",
+      "menu:WorkshopMenu",
+      "menu:ExamineMenu",
+      "menu:ScopeMenu"
+    ],
+    "fade": { "in": 0.2, "out": 0.2 }
+  },
+  "features": {
+    "rain": { "enabled": true },
+    "breathing": { "enabled": true, "maxOpacity": 0.08 },
+    "blood": { "enabled": true },
+    "nightVision": { "enabled": true }
+  },
   "layers": [
     {
       "texture": "../glass-fx/lens-mask.dds",

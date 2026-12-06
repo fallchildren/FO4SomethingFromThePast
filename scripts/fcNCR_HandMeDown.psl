@@ -848,13 +848,11 @@
     (let [[Int version (F4SE.GetPluginVersion "NativeOverlays")]]
       (and (>= version 33554432) (< version 67108864))))
 
-  (defn overlay_menu_blocked [] Bool
-    (or (UI.IsMenuOpen "PipboyMenu")
-        (UI.IsMenuOpen "DialogueMenu")
-        (UI.IsMenuOpen "TerminalMenu")
-        (UI.IsMenuOpen "WorkshopMenu")
-        (UI.IsMenuOpen "ExamineMenu")
-        (UI.IsMenuOpen "ScopeMenu")))
+  ;; Menu gating now lives in the definition's `trigger.hideWhen` list and is
+  ;; evaluated natively every frame, so the script no longer re-derives menu
+  ;; state. Keeping a second list here would let the two disagree the moment
+  ;; either is edited - the exact duplication 3.0 removed. The same six menus
+  ;; (Pipboy, Dialogue, Terminal, Workshop, Examine, Scope) are listed there.
 
   ;; Is the helmet worn?
   ;;
@@ -959,12 +957,14 @@
   (defn refresh_overlay_once [] None
     (when (overlay_framework_available)
     (let [[Bool worn (overlay_helmet_worn)]
-          [Bool wanted (and worn (not (overlay_menu_blocked)))]]
+          ;; Camera and menu visibility are declarative now: the definition shows
+          ;; the visor in first person and hides it while those menus are open.
+          [Bool wanted worn]]
       ;; Log every evaluation, not just the first. A guard here meant a single
       ;; early failure left no evidence anywhere, and "did it run at all" could
       ;; not be answered from the log. refresh_overlay is driven by state
       ;; changes and the poll timer, so the volume is trivial.
-      (set! overlay_arg_msg (str "refresh: worn=" worn " wanted=" wanted " (camera managed natively)"))
+      (set! overlay_arg_msg (str "refresh: worn=" worn " wanted=" wanted " (camera and menus managed natively)"))
       (overlay_log_msg)
       ;; Owned handles are invalidated natively before loading a save. Validate
       ;; the saved integer rather than assuming it still names a live instance.

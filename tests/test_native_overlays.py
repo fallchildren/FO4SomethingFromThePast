@@ -126,6 +126,19 @@ class NativeOverlaysTests(unittest.TestCase):
             expected['layers'][index]['directionalVisibility'] = {
                 'encoding': 'height-atlas-v1', 'sourceSizeMetres': [width, height],
                 'heightRangeMetres': 0.06, 'traceDistanceMetres': 0.032}
+        # 3.0 moves camera/menu gating and framework effect data into the
+        # definition. The lists mirror what the Papyrus script used to evaluate
+        # itself; the layer blocks below are intentionally unchanged.
+        expected['trigger'] = {
+            'showWhen': ['camera:firstPerson'],
+            'hideWhen': ['menu:PipboyMenu', 'menu:DialogueMenu', 'menu:TerminalMenu',
+                         'menu:WorkshopMenu', 'menu:ExamineMenu', 'menu:ScopeMenu'],
+            'fade': {'in': 0.2, 'out': 0.2}}
+        expected['features'] = {
+            'rain': {'enabled': True},
+            'breathing': {'enabled': True, 'maxOpacity': 0.08},
+            'blood': {'enabled': True},
+            'nightVision': {'enabled': True}}
         current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
         self.assertEqual(current, expected)
         # Do not reduce structure coverage, change grading or alter existing rain optics.
@@ -143,7 +156,11 @@ class NativeOverlaysTests(unittest.TestCase):
         self.assertIn('(UnregisterForCameraState)', source)
         self.assertNotIn('(RegisterForCameraState)', source)
         self.assertNotIn('Game.GetCameraState', source)
-        self.assertIn('[Bool wanted (and worn (not (overlay_menu_blocked)))]', source)
+        # Menu gating moved into the definition's trigger.hideWhen list, so the
+        # script must no longer derive it (a second list could disagree).
+        self.assertIn('[Bool wanted worn]', source)
+        self.assertNotIn('overlay_menu_blocked', source)
+        self.assertNotIn('GetMenuOpen', source)
         camera_handler = source.split('(defevent OnPlayerCameraState', 1)[1].split(';;', 1)[0]
         self.assertNotIn('refresh_overlay', camera_handler)
         self.assertNotIn('FadeInstanceOpacity', camera_handler)

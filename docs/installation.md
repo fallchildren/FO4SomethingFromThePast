@@ -25,7 +25,18 @@ suppresses the background score, then releases suppression when playback stops
 or ends; no audio settings are changed.
 
 The 12 loose files are the active definition, its ten NCR DDS resources, and
-the NCR NV source identities. Old procedural/test artwork and obsolete asset
+the NCR NV source identities.
+
+The active definition gates itself declaratively (`trigger.showWhen`/
+`hideWhen`) and names framework effects through `features`, so the visor no
+longer needs a script to test the camera or the menus.
+
+This requires NativeOverlays 3.0.0 or newer, and the requirement is silent
+rather than loud: the definition format ignores unknown top-level keys, so a
+2.x runtime loads this file successfully and simply drops `trigger`,
+`features` and `intentKeys`. The overlay then appears in every camera and
+while the Pipboy is open. Check `F4SE.GetPluginVersion "NativeOverlays"` if a
+user reports a permanently visible visor. Old procedural/test artwork and obsolete asset
 manifests are not shipped. NativeOverlays separately supplies its DLL, API PEX,
 shader, settings, licences and the two shared Toadstorm maps.
 
