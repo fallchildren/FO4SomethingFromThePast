@@ -840,11 +840,13 @@
   (def ObjectMod overlay_arg_mod nil)
 
   ;; Presence/minimum-version check BEFORE any overlay API call. F4SE returns
-  ;; the packed plugin metadata version, or -1 when missing. 2.0.0.0 = 33554432;
-  ;; reject a future breaking 3.x contract rather than calling it blindly.
+  ;; the packed plugin metadata version, or -1 when missing. 2.0.0.0 = 33554432,
+  ;; 3.0.0.0 = 50331648. 3.x adds declarative gating, framework feature assets and
+  ;; the intent API without removing or changing any 2.x entry point, so both majors
+  ;; are accepted; 4.x is assumed breaking until proven otherwise.
   (defn overlay_framework_available [] Bool
     (let [[Int version (F4SE.GetPluginVersion "NativeOverlays")]]
-      (and (>= version 33554432) (< version 50331648))))
+      (and (>= version 33554432) (< version 67108864))))
 
   (defn overlay_menu_blocked [] Bool
     (or (UI.IsMenuOpen "PipboyMenu")

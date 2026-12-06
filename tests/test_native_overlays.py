@@ -31,11 +31,12 @@ class NativeOverlaysTests(unittest.TestCase):
         guard = next(f for f in functions if f.startswith('  (defn overlay_framework_available '))
         self.assertIn('(F4SE.GetPluginVersion "NativeOverlays")', guard)
         self.assertIn('(>= version 33554432)', guard)
-        self.assertIn('(< version 50331648)', guard)
+        self.assertIn('(< version 67108864)', guard)
         self.assertNotIn('(NativeOverlays.', guard)
         for version, accepted in [(-1, False), (0, False), (131072, False), (16777215, False),
-                                  (16777216, False), (33554431, False), (33554432, True), (50331647, True), (50331648, False)]:
-            self.assertEqual(33554432 <= version < 50331648, accepted)
+                                  (16777216, False), (33554431, False), (33554432, True), (50331647, True),
+                                  (50331648, True), (67108863, True), (67108864, False)]:
+            self.assertEqual(33554432 <= version < 67108864, accepted)
 
     def test_only_public_api_is_used(self):
         source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
