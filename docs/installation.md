@@ -24,8 +24,10 @@ The recording follows the **Radio** volume slider. Its native scene temporarily
 suppresses the background score, then releases suppression when playback stops
 or ends; no audio settings are changed.
 
-The 12 loose files are the active definition, its ten NCR DDS resources, and
-the NCR NV source identities.
+The 17 loose files the manifest pins are the active definition, thirteen NCR
+DDS resources, the steel environment map, and the two
+`F4SE/Plugins/NativeOverlays/` inputs (NV source identities and that
+environment map). Shared framework artwork is not duplicated here.
 
 The active definition gates itself declaratively (`trigger.showWhen`/
 `hideWhen`) and names framework effects through `features`, so the visor no
