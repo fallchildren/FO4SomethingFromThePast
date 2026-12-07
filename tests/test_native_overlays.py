@@ -1,5 +1,4 @@
 """Consumer integration checks: missing-DLL guard and loose artwork boundary."""
-import hashlib
 import json
 import re
 import shutil
@@ -30,13 +29,13 @@ class NativeOverlaysTests(unittest.TestCase):
         self.assertEqual(callers, 6)
         guard = next(f for f in functions if f.startswith('  (defn overlay_framework_available '))
         self.assertIn('(F4SE.GetPluginVersion "NativeOverlays")', guard)
-        self.assertIn('(>= version 33554432)', guard)
+        self.assertIn('(>= version 50331648)', guard)
         self.assertIn('(< version 67108864)', guard)
         self.assertNotIn('(NativeOverlays.', guard)
         for version, accepted in [(-1, False), (0, False), (131072, False), (16777215, False),
-                                  (16777216, False), (33554431, False), (33554432, True), (50331647, True),
+                                  (16777216, False), (33554431, False), (33554432, False), (50331647, False),
                                   (50331648, True), (67108863, True), (67108864, False)]:
-            self.assertEqual(33554432 <= version < 67108864, accepted)
+            self.assertEqual(50331648 <= version < 67108864, accepted)
 
     def test_only_public_api_is_used(self):
         source = (ROOT / 'scripts/fcNCR_HandMeDown.psl').read_text()
@@ -52,7 +51,7 @@ class NativeOverlaysTests(unittest.TestCase):
         self.assertEqual(len(manifest['files']), 17)
         self.assertIn('NativeOverlays/ranger-interior/visor-blood-stamps.dds', manifest['files'])
         self.assertNotIn('NativeOverlays/ranger-interior/blood-flow.dds', manifest['files'])
-        self.assertEqual(manifest['frameworkVersion'], '2.0.0')
+        self.assertEqual(manifest['frameworkVersion'], '3.0.0')
         self.assertEqual(manifest['frameworkResources'], {})
         for name in ('droplets', 'rivulets'):
             self.assertIn(f'NativeOverlays/glass-fx/{name}.dds', manifest['files'])
@@ -114,11 +113,9 @@ class NativeOverlaysTests(unittest.TestCase):
         expected['layers'][2]['opacity'] = 0.7
         expected['layers'][3]['opacity'] = 0.5
         expected['name'] = 'ncr-ranger-interior'
-        expected['nightVisionTone'] = 'reference'
         expected['interiorLighting']['ambient'] = [0, 0, 0]
         expected['projection'] = {'referenceHorizontalFov': 80.0}
         expected['layers'][0]['glass'].update(dropletsMap='../glass-fx/droplets.dds', rivuletsMap='../glass-fx/rivulets.dds')
-        expected['layers'][0]['nightVisionHalation'] = {'strength': 0.25, 'radius': 0.018, 'threshold': 0.2, 'knee': 0.06}
         for index, part, width, height in ((5, 'mask', 0.34488007241750246, 0.19399503794897302),
                                           (6, 'helmet', 0.3470716778153075, 0.19522780447624788)):
             expected['layers'][index]['materialMap'] = f'../ranger-interior/{part}-material-height-v1.dds'
@@ -139,6 +136,9 @@ class NativeOverlaysTests(unittest.TestCase):
             'breathing': {'enabled': True, 'maxOpacity': 0.08},
             'blood': {'enabled': True},
             'nightVision': {'enabled': True}}
+        expected['layers'][0]['glass']['neutralTintDuringNightVision'] = True
+        expected['layers'][2]['sceneVisibility'] = {'minimumCoverage': 0.75, 'shadowAttenuation': 0.15}
+        expected['layers'][3]['sceneVisibility'] = {'minimumCoverage': 0.45}
         current = json.loads((ROOT / 'Data' / 'NativeOverlays/ncr-visor/motion-lab.json').read_text())
         self.assertEqual(current, expected)
         # Do not reduce structure coverage, change grading or alter existing rain optics.
@@ -187,17 +187,20 @@ class NativeOverlaysTests(unittest.TestCase):
         # Film responds to illumination, but its alpha is not used as a night fade.
         for layer in current['layers'][1:4]: self.assertTrue(layer['lighting'])
 
-    def test_grease_rebalance_preserves_original_colour_blocks(self):
-        data = (ROOT / 'Data/NativeOverlays/ranger-interior/glass-grime.dds').read_bytes()
-        self.assertEqual(len(data), 19661648)
-        self.assertEqual(data[84:88], b'DXT5')
-        # Frozen 1.1.0 header + every RGB half-block, including all mip levels.
-        self.assertEqual(hashlib.sha256(data[:128]).hexdigest(),
-                         'be6577b9f4d7f567fd00d8be3b5bbd79a882e08417745da2ab3a46b91c8b6c57')
-        colour = hashlib.sha256()
-        for offset in range(128, len(data), 16): colour.update(data[offset+8:offset+16])
-        self.assertEqual(colour.hexdigest(),
-                         '3b07f3fca85072004eb58e7ac5e4f993a6ee5911c253f642fc7e97ca63011fe1')
+    def test_authored_wear_has_full_bc3_mip_chain(self):
+        for name, size in [('grime', (5120, 2880)), ('cracks', (2560, 1440))]:
+            data = (ROOT / f'Data/NativeOverlays/ranger-interior/glass-{name}.dds').read_bytes()
+            self.assertEqual(data[:4], b'DDS ')
+            self.assertEqual(data[84:88], b'DXT5')
+            h, w = struct.unpack_from('<II', data, 12)
+            self.assertEqual((w, h), size)
+            levels, = struct.unpack_from('<I', data, 28)
+            expected = 128
+            self.assertEqual(levels, max(size).bit_length())
+            for _ in range(levels):
+                expected += ((w+3)//4)*((h+3)//4)*16
+                w, h = max(1, w//2), max(1, h//2)
+            self.assertEqual(len(data), expected)
 
     def test_rejects_changed_or_extra_overlay_resources(self):
         with tempfile.TemporaryDirectory() as tmp:

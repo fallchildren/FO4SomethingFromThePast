@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "frameworkVersion": "2.0.0",
+  "frameworkVersion": "3.0.0",
   "definition": "NativeOverlays/ncr-visor/motion-lab.json",
   "provenance": "Layered helmet interior with Fallout 4-style specular/smoothness materials, boundary anti-aliasing, local height shadows, weather-driven glass, authored environment reflection and opt-in NV interior illumination (development prototype).",
   "files": {
@@ -25,12 +25,12 @@
       "sha256": "ea8ead986a25a3033a53fe14d7638e9fd46b2d4b0ed8ca0b24676ba2d62dd520"
     },
     "NativeOverlays/ncr-visor/motion-lab.json": {
-      "bytes": 4711,
-      "sha256": "4ef33bed4eab0d8c9f423b6c44c1e169ff33c98d1de6de2d54270cd4216c29c1"
+      "bytes": 4830,
+      "sha256": "ed5b3d3f5657827608d774d8dbd1c3be69aacf9aaf551161a56343bc8d6d4d30"
     },
     "NativeOverlays/ranger-interior/brow-albedo.dds": {
       "bytes": 19661648,
-      "sha256": "78f47b9c5380eb0103555ad41fdbb814b2e9a16cd0ee27cb3f58e5766993bf17"
+      "sha256": "cb880b290e9adefded33a424715c46084a1ce5dce4b1eb3b280abe22c4415692"
     },
     "NativeOverlays/ranger-interior/glass-condensation.dds": {
       "bytes": 19661648,
@@ -38,15 +38,15 @@
     },
     "NativeOverlays/ranger-interior/glass-cracks.dds": {
       "bytes": 4916048,
-      "sha256": "de99db660e25efdf3ade71565dcf6b37847e42878256f743263a019f5ac26384"
+      "sha256": "b16167e25a1bda5e8f54e645d72fed79bec87459ee7b6c84f486796f8f580360"
     },
     "NativeOverlays/ranger-interior/glass-grime.dds": {
       "bytes": 19661648,
-      "sha256": "04ef2dd575b721ff9a692c916c065dc2f5c6274c2058621199c897c48bd49221"
+      "sha256": "770ed21aa5acce8dc1adc4de7d55d16fa4b1140e8d5f34cd5f4607ea6bdd4645"
     },
     "NativeOverlays/ranger-interior/helmet-material-height-v1.dds": {
       "bytes": 39321668,
-      "sha256": "26c3d394026a165ce4097106458021f76ea0b35b8ed8bb54f1c480186a99c035"
+      "sha256": "415f1aedfb0e0af83d4faab2100dde6da613b92f8f65b2fdf4c605aa710bf36e"
     },
     "NativeOverlays/ranger-interior/helmet-normal.dds": {
       "bytes": 19661648,
@@ -54,11 +54,11 @@
     },
     "NativeOverlays/ranger-interior/interior-albedo.dds": {
       "bytes": 19661648,
-      "sha256": "015fc676329161c0a6df7fb2a3b9b1e4b71069d874ce34b114288abd073d7bc8"
+      "sha256": "c399060f42d19621296dae09156d85e12343b2bac51088f5e4fe7c9b9cbf4be2"
     },
     "NativeOverlays/ranger-interior/mask-material-height-v1.dds": {
       "bytes": 39321668,
-      "sha256": "5e60aa154308f03623cfad5a4da57cce6e5fc29243b59e6effe60267a18d427e"
+      "sha256": "dc01d859b202e0c8d76af065f8d582b87e852f9a31c4f4215c000f07af3cf59d"
     },
     "NativeOverlays/ranger-interior/mask-normal.dds": {
       "bytes": 19661648,

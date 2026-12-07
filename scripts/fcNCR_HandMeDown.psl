@@ -840,13 +840,12 @@
   (def ObjectMod overlay_arg_mod nil)
 
   ;; Presence/minimum-version check BEFORE any overlay API call. F4SE returns
-  ;; the packed plugin metadata version, or -1 when missing. 2.0.0.0 = 33554432,
-  ;; 3.0.0.0 = 50331648. 3.x adds declarative gating, framework feature assets and
-  ;; the intent API without removing or changing any 2.x entry point, so both majors
-  ;; are accepted; 4.x is assumed breaking until proven otherwise.
+  ;; packed plugin metadata or -1 when missing. 3.0.0.0 = 50331648.
+  ;; This definition requires 3.x gating and glass controls; do not activate
+  ;; on 2.x, where older parsers can silently ignore newer fields.
   (defn overlay_framework_available [] Bool
     (let [[Int version (F4SE.GetPluginVersion "NativeOverlays")]]
-      (and (>= version 33554432) (< version 67108864))))
+      (and (>= version 50331648) (< version 67108864))))
 
   ;; Menu gating now lives in the definition's `trigger.hideWhen` list and is
   ;; evaluated natively every frame, so the script no longer re-derives menu

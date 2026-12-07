@@ -78,7 +78,7 @@ class DecalMeshTests(unittest.TestCase):
             script = root / 'fixture.pex'; script.write_bytes(b'compiled script fixture')
             files = [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes()),
                      ('Scripts/fcNCR_RecordingScene.pex', script.read_bytes())]
-            for name in archive_checks.RESOURCES:
+            for name in archive_checks.ARCHIVE_RESOURCES:
                 raw = bytes(bad) if name.endswith('ReduxHelmetDecalsF.nif') else (ROOT / 'Data' / name).read_bytes()
                 source = root / 'Data' / name
                 source.parent.mkdir(parents=True, exist_ok=True); source.write_bytes(raw)

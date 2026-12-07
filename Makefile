@@ -1,7 +1,7 @@
 # Something from the Past
 #
 # Data/ contains the canonical, prebuilt plugin. Compile the complete PSL
-# directly, archive its PEX/helmet meshes/music in a GNRL BA2, and package
+# directly, archive its PEX/helmet meshes/materials/music in a GNRL BA2, and package
 # the approved NativeOverlays JSON/DDS/config LOOSE alongside the ESP and BA2.
 # No ESP editing tools or game installation are required to build a release.
 #
@@ -24,7 +24,7 @@ HEADERS      ?= $(BUILD)/headers
 FLAGS        ?= $(HEADERS)/Institute_Papyrus_Flags.flg
 NATIVE_API   := third_party/native-overlays/scripts/Source/NativeOverlays.psc
 LOOSE_FILES  := $(shell find Data/NativeOverlays -type f) Data/F4SE/Plugins/NativeOverlays/nightvision_sources.txt Data/F4SE/Plugins/NativeOverlays/steel-environment.dds
-PACKED_FILES := Data/Meshes/fcNCR/ReduxHelmetDecals.nif Data/Meshes/fcNCR/ReduxHelmetDecalsF.nif Data/Meshes/fcNCR/ReduxHelmetDecalsGO.nif Data/Sound/FX/fcNCR/courier-recording.wav
+PACKED_FILES := Data/Meshes/fcNCR/ReduxHelmetDecals.nif Data/Meshes/fcNCR/ReduxHelmetDecalsF.nif Data/Meshes/fcNCR/ReduxHelmetDecalsGO.nif Data/Sound/FX/fcNCR/courier-recording.wav $(wildcard Data/materials/Armor/NVRL/*.bgsm)
 SOURCES      := scripts/fcNCR_HandMeDown.psl scripts/fcNCR_RecordingScene.psl
 ESP          := Data/fallchildrens_ncr_armor_redux.esp
 
@@ -85,6 +85,7 @@ test:
 
 check-overlays: $(STAMP)/submodules
 	$(PYTHON) tools/verify_overlays.py Data
+	$(PYTHON) tools/verify_visor_materials.py Data
 
 package: test check-overlays pex $(ESP) $(STAMP)/submodules
 	rm -rf $(STAGE) $(BUILD)/archive-input

@@ -16,29 +16,35 @@ Data/
   F4SE/Plugins/NativeOverlays/nightvision_sources.txt
 ```
 
-The Main BA2 has exactly six entries: the compiled `fcNCR_HandMeDown` quest and
-`fcNCR_RecordingScene` scripts, three decal-compatible helmet meshes, and the
-guitar music WAV. No NativeOverlays JSON, DDS or configuration belongs inside it.
+The Main BA2 has exactly thirteen entries: the compiled `fcNCR_HandMeDown` quest
+and `fcNCR_RecordingScene` scripts, three decal-compatible helmet meshes, seven
+Redux-compatible visor materials, and the guitar music WAV. No NativeOverlays JSON, DDS or configuration belongs inside it.
 
 The recording follows the **Radio** volume slider. Its native scene temporarily
 suppresses the background score, then releases suppression when playback stops
 or ends; no audio settings are changed.
 
-The 17 loose files the manifest pins are the active definition, thirteen NCR
-DDS resources, the steel environment map, and the two
-`F4SE/Plugins/NativeOverlays/` inputs (NV source identities and that
-environment map). Shared framework artwork is not duplicated here.
+The overlay manifest pins 17 loose files: the active definition, fourteen
+DDS resources under `NativeOverlays/`, and two `F4SE/Plugins/NativeOverlays/`
+inputs (NV source identities and the steel environment map). Shared framework
+artwork is not duplicated here.
+
+Seven materials under `materials/Armor/NVRL/` inside this mod's Main BA2 adapt
+Enhanced's visor colours to Redux's helmet textures. Keep this mod's ESP after
+`NVRH Enhanced.esp` so its archive wins. Remove any older loose visor material
+repair overrides, which would otherwise mask the packaged fix. Default red uses Redux's diffuse,
+normal and specular maps; the other colours retain Enhanced's custom diffuse
+and glow maps while using Redux's normal/specular maps. This removes the
+otherwise missing original F4NV helmet texture dependency (most visibly the
+magenta red lenses). No original mod archive needs to be edited.
 
 The active definition gates itself declaratively (`trigger.showWhen`/
 `hideWhen`) and names framework effects through `features`, so the visor no
 longer needs a script to test the camera or the menus.
 
-This requires NativeOverlays 3.0.0 or newer, and the requirement is silent
-rather than loud: the definition format ignores unknown top-level keys, so a
-2.x runtime loads this file successfully and simply drops `trigger`,
-`features` and `intentKeys`. The overlay then appears in every camera and
-while the Pipboy is open. Check `F4SE.GetPluginVersion "NativeOverlays"` if a
-user reports a permanently visible visor. Old procedural/test artwork and obsolete asset
+This release requires NativeOverlays 3.x (minimum 3.0.0). The quest skips
+creating the overlay on a missing or unsupported DLL rather than running
+without camera and menu gating. Old procedural/test artwork and obsolete asset
 manifests are not shipped. NativeOverlays separately supplies its DLL, API PEX,
 shader, settings, licences and the two shared Toadstorm maps.
 
@@ -61,14 +67,14 @@ have no startup quests requiring a scripted shutdown. Their installed versions
 should match the audited inputs documented in `config/asset-masters.json` in
 source; patches that re-enable the original recipes/reference can conflict.
 
-## NV appearance and visibility (development build)
+## NV appearance and visibility
 
-The visor definition selects `nightVisionTone: "reference"`; the approved NV
-balance is part of the preset, not a required `material-debug.json` tweak. Leave
-that developer override absent for normal use. Existing illumination strength is
-unchanged. The revised optional rim halo uses a separate optical bright pass.
-These extensions require the matching newer framework build, not the published
-2.0.0 DLL; release dependency requirements will be updated before publication.
+**Fallout's stock NV is the default.** On the supported Fallout 4 1.11.240
+render path, the visor draws over the graded scene and receives coloured light
+from it. Nothing needs to be enabled in `settings.json`; keep diagnostics off
+for normal play. If the output path cannot be validated, the framework draws
+the visor at its ordinary point and leaves Fallout's NV untouched. The old
+replacement world grade and its separate lens halo are not used.
 
 The newer framework also enforces the definition's first-/third-person policy
 at the native draw boundary, so first-person-only artwork does not wait for a
@@ -78,8 +84,8 @@ time. Papyrus keeps the worn instance ready in third person and no longer sends
 camera-driven opacity requests; it clears old camera registrations on load.
 Equipment/menu events still refresh state and schedule a one-shot 150 ms settling
 recheck. Equipment ownership, menu policy, equipment-driven fades and the slow
-recovery poll remain in Papyrus. Use matching DLL and quest PEX: installing this
-PEX over the published 2.0.0 renderer would leave camera policy unenforced.
+recovery poll remain in Papyrus. Install the matching DLL and quest PEX together;
+a mixed installation with an older quest script can bypass this version check.
 
 ## Upgrading
 

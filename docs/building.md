@@ -23,6 +23,9 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
   tape's native scene, releasing it on stop/end and reconciling it after loading.
 - `Data/NativeOverlays` and the NCR NV identity list are loose runtime inputs.
   `config/overlay-assets.json` records their exact sizes and SHA-256 hashes.
+- `Data/materials/Armor/NVRL` contains seven Enhanced visor material overrides
+  with length-prefixed F4NV helmet paths redirected to Redux textures. Custom
+  colour/glow maps and the other material settings are preserved.
 - `Data/Meshes/fcNCR` contains the three finished decal compatibility NIFs.
 - `Data/Sound/FX/fcNCR/courier-recording.wav` is the finished mono 44.1 kHz,
   16-bit PCM music. Playback uses a native music-holotape radio scene and
@@ -32,7 +35,7 @@ Output: `dist/somethingfromthepast-<version>.7z`, with a top-level `Data/` folde
   edit the finished BOOK/TERM records.
 
 F4SE headers and fo4tools are pinned submodules. NCR requires the
-**2.x** `NativeOverlays.psc` declarations with material ABI3. No framework
+**3.x** `NativeOverlays.psc` declarations with material ABI3. No framework
 binary or runtime is built or redistributed by this package. Generated Papyrus headers
 live under `build/headers/`.
 
@@ -42,7 +45,8 @@ for local validation. No sibling checkout is selected implicitly.
 
 ## Packaging boundary
 
-Make stages twelve loose NCR files and two top-level files (ESP and Main BA2).
+Make stages 17 loose overlay/configuration assets and two top-level files
+(ESP and Main BA2). Visor materials belong in the BA2, not as loose overrides.
 The GNRL version-1 Main BA2 contains exactly:
 
 ```text
@@ -52,15 +56,24 @@ Meshes/fcNCR/ReduxHelmetDecals.nif
 Meshes/fcNCR/ReduxHelmetDecalsF.nif
 Meshes/fcNCR/ReduxHelmetDecalsGO.nif
 Sound/FX/fcNCR/courier-recording.wav
+materials/Armor/NVRL/NVRVisorGlow_DefaultRed.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Blue.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Bright.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Green.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Orange.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Purple.bgsm
+materials/Armor/NVRL/NVRVisorGlow_Yellow.bgsm
 ```
 
-`tools/verify_archive.py` extracts and byte-compares all six entries, rejecting
+`tools/verify_archive.py` extracts and byte-compares all thirteen entries, rejecting
 additional files. It also uses `tools/verify_decal_meshes.py` to check typed
 shape/shader links, including each shader's texture-set target; successful NIF
 opening or matching geometry alone is not sufficient. `tools/verify_overlays.py`
 checks the exact loose allowlist,
 approved hashes, JSON references, and separately supplied framework maps. The
-final archive is integrity-tested with 7-Zip.
+final archive is integrity-tested with 7-Zip. `tools/verify_visor_materials.py`
+checks the seven BGSMs in both the source tree and the extracted BA2,
+including their length-prefixed texture paths and preserved custom colours.
 
 ## Content authoring
 

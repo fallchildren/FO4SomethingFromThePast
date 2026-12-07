@@ -13,7 +13,7 @@ from fo4tools import ba2, esprefs, esptree, espwrite as W, nif
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from verify_archive import verify as verify_archive, RESOURCES
+from verify_archive import verify as verify_archive, RESOURCES, ARCHIVE_RESOURCES
 from verify_decal_meshes import verify as verify_decal_mesh
 
 IGNORED = {0x020008B1: {'MOD2', 'KWDA', 'KSIZ', 'APPR'}, 0x02000800: {'MOD2', 'MOD3'}}
@@ -196,7 +196,7 @@ class ContentTests(unittest.TestCase):
             archive = Path(tmp) / 'main.ba2'
             files = [('Scripts/fcNCR_HandMeDown.pex', script.read_bytes()),
                      ('Scripts/fcNCR_RecordingScene.pex', script.read_bytes())]
-            files += [(name, (ROOT / 'Data' / name).read_bytes()) for name in RESOURCES]
+            files += [(name, (ROOT / 'Data' / name).read_bytes()) for name in ARCHIVE_RESOURCES]
             ba2.write_ba2(archive, files)
             verify_archive(archive, script, script)
             ba2.write_ba2(archive, files[:-1] + [(files[-1][0], b'changed music')])
