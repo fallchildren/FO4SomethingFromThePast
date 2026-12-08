@@ -27,7 +27,7 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
    and `NVRH Enhanced.esp` before this mod.** They are required masters, so their
    archives load normally—no manual BA2 registration is needed.
 3. For the helmet-interior effects, install
-   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **3.x (minimum 3.0.0)**, separately, with its matching F4SE and Address Library.
+   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **3.1.0**, separately, with its matching F4SE and Address Library.
    A missing or incompatible NativeOverlays DLL disables only the overlay
    integration, not the hunt, item placement, rewards or helmet gameplay.
 4. Install this release with your mod manager, or merge its top-level `Data/`
