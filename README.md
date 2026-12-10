@@ -27,7 +27,10 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
    and `NVRH Enhanced.esp` before this mod.** They are required masters, so their
    archives load normally—no manual BA2 registration is needed.
 3. For the helmet-interior effects, install
-   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) **3.1.0**, separately, with its matching F4SE and Address Library.
+   [NativeOverlays](https://github.com/fallchildren/FO4NativeOverlays) separately,
+   with its matching F4SE and Address Library. **3.1.1 is recommended** for
+   smoother outdoor visor shadows and more reliable helmet switching; the
+   existing NativeOverlays 3.x compatibility gate is unchanged.
    A missing or incompatible NativeOverlays DLL disables only the overlay
    integration, not the hunt, item placement, rewards or helmet gameplay.
 4. Install this release with your mod manager, or merge its top-level `Data/`
@@ -38,6 +41,8 @@ Built on **NCR Veteran Ranger – Redux** and **Ranger Helmet Enhanced**, with:
 cannot be moved into a BA2. The Main BA2 contains the quest and recording scripts,
 three helmet compatibility meshes and the music; it loads automatically with this mod's ESP.
 The NativeOverlays DLL, shader, API PEX and shared rain maps are a separate download.
+The visor is first-person only and hides in scope view, workshop mode, item
+examination, and character customization.
 
 Original crafting recipes and the Enhanced plugin's placed helmet are suppressed
 by compatibility overrides; our hunt and merged equipment remain the active path.

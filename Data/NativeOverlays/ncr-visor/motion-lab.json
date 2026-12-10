@@ -71,12 +71,10 @@
       "camera:firstPerson"
     ],
     "hideWhen": [
-      "menu:PipboyMenu",
-      "menu:DialogueMenu",
-      "menu:TerminalMenu",
+      "menu:ScopeMenu",
       "menu:WorkshopMenu",
       "menu:ExamineMenu",
-      "menu:ScopeMenu"
+      "menu:LooksMenu"
     ],
     "fade": {
       "in": 0.2,

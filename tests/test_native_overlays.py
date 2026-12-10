@@ -128,8 +128,8 @@ class NativeOverlaysTests(unittest.TestCase):
         # itself; the layer blocks below are intentionally unchanged.
         expected['trigger'] = {
             'showWhen': ['camera:firstPerson'],
-            'hideWhen': ['menu:PipboyMenu', 'menu:DialogueMenu', 'menu:TerminalMenu',
-                         'menu:WorkshopMenu', 'menu:ExamineMenu', 'menu:ScopeMenu'],
+            'hideWhen': ['menu:ScopeMenu', 'menu:WorkshopMenu', 'menu:ExamineMenu',
+                         'menu:LooksMenu'],
             'fade': {'in': 0.2, 'out': 0.2}}
         expected['features'] = {
             'rain': {'enabled': True},
